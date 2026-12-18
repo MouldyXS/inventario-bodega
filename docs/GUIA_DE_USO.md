@@ -86,7 +86,7 @@ Resultado: bajan las cajas y suben las unidades en el mismo lote, sin cambiar el
 
 ## Consultar existencias
 
-- **Inventario** lista los productos con su total y permite buscar y filtrar. Pulsa un producto para ver su ficha: sus **lotes**, la caducidad de cada uno y las existencias por presentación.
+- **Inventario** lista los productos con su total y permite buscar y filtrar. La lista se actualiza sola mientras escribes o cambias un filtro (categoría, estado, «Solo productos bajo el mínimo»), sin pulsar ningún botón; basta con cualquier palabra del nombre o la marca. Pulsa un producto para ver su ficha: sus **lotes**, la caducidad de cada uno y las existencias por presentación.
 - **Productos** muestra el catálogo con su imagen, si tiene.
 
 ![Ficha de existencias de un producto, con sus lotes](img/guia/06-ficha-existencias.webp)
@@ -103,11 +103,11 @@ La pantalla **Caducidad** lista los lotes con su estado. Cada estado lleva siemp
 
 ![Lista de caducidad con estados](img/guia/05-caducidad.webp)
 
-Puedes filtrar por **Producto**, **Categoría** y **Estado** con **Filtrar**. Desde cada fila, **Registrar salida** te lleva directo a retirar ese producto.
+Puedes filtrar por **Producto**, **Categoría** y **Estado**; la lista se actualiza sola al escribir o elegir. Desde cada fila, **Registrar salida** te lleva directo a retirar ese producto.
 
 ## Historial
 
-**Historial** muestra todos los movimientos (entradas, salidas, conversiones, ajustes y reversiones). Pulsa uno para ver el detalle: lotes, cantidades, quién lo hizo y cuándo.
+**Historial** muestra todos los movimientos (entradas, salidas, conversiones, ajustes y reversiones). Pulsa uno para ver el detalle: lotes, cantidades, quién lo hizo y cuándo. Puedes filtrar por producto, tipo, usuario y fechas; la lista se actualiza sola y **Quitar filtros** la deja completa.
 
 ## Mi cuenta
 

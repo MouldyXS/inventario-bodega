@@ -9,7 +9,7 @@
         $filtrosActivos = $filtros['tipo'] || $filtros['usuario'] || $filtros['desde'] || $filtros['hasta'];
         $hayFiltros = $filtros['q'] !== '' || $filtrosActivos;
     @endphp
-    <form method="GET" action="{{ route('historial.index') }}" class="row g-2 mb-3">
+    <form method="GET" action="{{ route('historial.index') }}" class="row g-2 mb-3" data-filtro-dinamico="#resultados">
         <div class="col-12 col-lg-4">
             <label for="q" class="visually-hidden">Producto</label>
             <input type="search" id="q" name="q" value="{{ $filtros['q'] }}" class="form-control" placeholder="Producto, marca o código">
@@ -47,11 +47,15 @@
         </div>
         </div>
         <div class="col-12 d-flex gap-2">
-            <button type="submit" class="btn btn-outline-primary">Filtrar</button>
-            <a href="{{ route('historial.index') }}" class="btn btn-link">Quitar filtros</a>
+            <button type="submit" class="btn btn-outline-primary" data-buscar>Filtrar</button>
+            <a href="{{ route('historial.index') }}" class="btn btn-link" data-limpiar>Quitar filtros</a>
         </div>
     </form>
+    <p class="visually-hidden" role="status" aria-live="polite" data-anuncio></p>
 
+    <div id="resultados" tabindex="-1" data-resultados aria-busy="false">
+    @fragment('resultados')
+    @include('compartido.contador', ['total' => $detalles->total(), 'singular' => 'movimiento', 'plural' => 'movimientos'])
     @if ($detalles->isEmpty())
         @include('compartido.vacio', ['mensaje' => 'No hay movimientos que coincidan.', 'quitar' => $hayFiltros ? route('historial.index') : null])
     @else
@@ -101,4 +105,6 @@
 
         {{ $detalles->links() }}
     @endif
+    @endfragment
+    </div>
 @endsection

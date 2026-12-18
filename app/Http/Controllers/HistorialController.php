@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\TipoMovimiento;
+use App\Http\Controllers\Concerns\ResponderFragmento;
 use App\Models\DetalleMovimiento;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 
 /**
  * Historial de movimientos (Requerimientos RF-09, §9.8): una fila por línea
@@ -16,7 +17,9 @@ use Illuminate\View\View;
  */
 class HistorialController extends Controller
 {
-    public function index(Request $request): View
+    use ResponderFragmento;
+
+    public function index(Request $request): Response
     {
         $filtros = [
             'tipo' => TipoMovimiento::tryFrom((string) $request->query('tipo')),
@@ -41,12 +44,12 @@ class HistorialController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('historial.index', [
+        return $this->fragmento($request, view('historial.index', [
             'detalles' => $detalles,
             'filtros' => $filtros,
             'tipos' => TipoMovimiento::cases(),
-            'usuarios' => User::orderBy('name')->get(['id', 'name']),
-        ]);
+            'usuarios' => $this->esFragmento($request) ? collect() : User::orderBy('name')->get(['id', 'name']),
+        ]));
     }
 
     private function fecha(mixed $valor): ?string

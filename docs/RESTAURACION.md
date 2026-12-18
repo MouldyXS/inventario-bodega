@@ -69,6 +69,9 @@ Conviene hacerlo al instalar las copias, una vez al mes y después de cambios im
 
 ## Reconstruir el servidor (el disco C: o el PC se perdió, D: sigue sano)
 
+Una instalación hecha con `scripts\instalar.ps1` (ver `INSTALACION.md`) se reconstruye instalando de nuevo con el mismo paquete y restaurando después la base y las imágenes (pasos 2 a 8 de la sección anterior). Los pasos siguientes son para este servidor, que es también el de desarrollo.
+
+
 1. Instala el software de §6.1 de la especificación: Windows, PHP 8.5 Thread Safe, Apache 2.4, MySQL 8.4 (servicio `MySQL84`), Composer, Git, Node, 7-Zip y Tailscale. La dirección `ts.net` puede cambiar si el PC tiene otro nombre.
 2. Descifra `config_….7z` más reciente. Contiene `codigo_….bundle`, `.env`, `httpd.conf`, `my.ini` y la carpeta `productos` (imágenes).
 3. Recupera el código: `git clone codigo_….bundle C:\inventario`. Después, en esa carpeta: `composer install` y `npm ci` y `npm run build`.

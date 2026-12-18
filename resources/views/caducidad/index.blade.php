@@ -25,7 +25,7 @@
         $filtrosActivos = $filtro !== 'alertas' || $categoriaId;
         $hayFiltros = $busqueda !== '' || $filtrosActivos;
     @endphp
-    <form method="GET" action="{{ route('caducidad.index') }}" class="row g-2 mb-3">
+    <form method="GET" action="{{ route('caducidad.index') }}" class="row g-2 mb-3" data-filtro-dinamico="#resultados">
         <div class="col-12 col-lg-4">
             <label for="q" class="visually-hidden">Producto</label>
             <input type="search" id="q" name="q" value="{{ $busqueda }}" class="form-control" placeholder="Producto, marca o código">
@@ -55,11 +55,15 @@
             </select>
         </div>
         </div>
-        <div class="col-12 col-lg-2 d-grid">
+        <div class="col-12 col-lg-2 d-grid" data-buscar>
             <button type="submit" class="btn btn-outline-primary">Filtrar</button>
         </div>
     </form>
+    <p class="visually-hidden" role="status" aria-live="polite" data-anuncio></p>
 
+    <div id="resultados" tabindex="-1" data-resultados aria-busy="false">
+    @fragment('resultados')
+    @include('compartido.contador', ['total' => $lotes->total(), 'singular' => 'lote', 'plural' => 'lotes'])
     @if ($lotes->isEmpty())
         @include('compartido.vacio', ['mensaje' => 'No hay lotes con existencias en este estado.', 'quitar' => $hayFiltros ? route('caducidad.index') : null])
     @else
@@ -111,4 +115,6 @@
 
         {{ $lotes->links() }}
     @endif
+    @endfragment
+    </div>
 @endsection

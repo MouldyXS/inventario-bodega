@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoCaducidad;
+use App\Http\Controllers\Concerns\ResponderFragmento;
 use App\Models\Categoria;
 use App\Models\Presentacion;
 use App\Services\ConfiguracionService;
 use App\Services\ExistenciasService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 
 /**
  * Lotes por estado de caducidad (Requerimientos RF-08, §9.7). Solo lotes con
@@ -18,6 +19,8 @@ use Illuminate\View\View;
  */
 class CaducidadController extends Controller
 {
+    use ResponderFragmento;
+
     /** Filtro por estado => estados que incluye. */
     private const FILTROS = [
         'alertas' => [EstadoCaducidad::Vencido, EstadoCaducidad::Proximo],
@@ -27,7 +30,7 @@ class CaducidadController extends Controller
         'todos' => [EstadoCaducidad::Vencido, EstadoCaducidad::Proximo, EstadoCaducidad::Vigente],
     ];
 
-    public function index(Request $request, ExistenciasService $existencias, ConfiguracionService $configuracion): View
+    public function index(Request $request, ExistenciasService $existencias, ConfiguracionService $configuracion): Response
     {
         $diasAlerta = $configuracion->diasAlertaCaducidad();
         $filtro = array_key_exists((string) $request->query('estado'), self::FILTROS) ? (string) $request->query('estado') : 'alertas';
@@ -41,7 +44,7 @@ class CaducidadController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('caducidad.index', [
+        return $this->fragmento($request, view('caducidad.index', [
             'lotes' => $lotes,
             'porLote' => $existencias->porPresentacionDeLotes($lotes->pluck('id')->all()),
             'presentaciones' => Presentacion::whereIn('producto_id', $lotes->pluck('producto_id')->unique())->get()->keyBy('id'),
@@ -51,7 +54,7 @@ class CaducidadController extends Controller
             'filtro' => $filtro,
             'busqueda' => $busqueda,
             'categoriaId' => $categoriaId,
-            'categorias' => Categoria::orderBy('nombre')->get(),
-        ]);
+            'categorias' => $this->esFragmento($request) ? collect() : Categoria::orderBy('nombre')->get(),
+        ]));
     }
 }

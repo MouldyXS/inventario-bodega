@@ -64,18 +64,33 @@ class Producto extends Model
         return $this->hasOne(Presentacion::class)->where('es_base', true);
     }
 
+    /** Palabras de una búsqueda que se tienen en cuenta (acota la consulta). */
+    public const MAXIMO_PALABRAS_BUSQUEDA = 10;
+
     /**
-     * Nombre o marca parcial; código de barras exacto (§7).
+     * Todas las palabras escritas deben aparecer, en cualquier orden y posición, en el nombre o la
+     * marca (sin distinguir mayúsculas ni tildes, por la colación); código de barras exacto (§7).
      *
      * @param  Builder<self>  $query
      */
     public function scopeBuscar(Builder $query, string $texto): void
     {
-        $patron = '%'.addcslashes($texto, '%_\\').'%';
+        $palabras = array_slice(preg_split('/\s+/u', trim($texto), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAXIMO_PALABRAS_BUSQUEDA);
+
+        if ($palabras === []) {
+            return;
+        }
 
         $query->where(fn (Builder $q) => $q
-            ->where($this->qualifyColumn('nombre'), 'like', $patron)
-            ->orWhere($this->qualifyColumn('marca'), 'like', $patron)
+            ->where(function (Builder $porNombre) use ($palabras) {
+                foreach ($palabras as $palabra) {
+                    $patron = '%'.addcslashes($palabra, '%_\\').'%';
+
+                    $porNombre->where(fn (Builder $campo) => $campo
+                        ->where($this->qualifyColumn('nombre'), 'like', $patron)
+                        ->orWhere($this->qualifyColumn('marca'), 'like', $patron));
+                }
+            })
             ->orWhereHas('presentaciones.codigos', fn (Builder $c) => $c->where('codigo', $texto)));
     }
 }

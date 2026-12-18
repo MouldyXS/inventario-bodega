@@ -276,3 +276,196 @@ document.querySelectorAll('[data-selector-producto]').forEach((selector) => {
 
     filtrar();
 });
+
+// Listados con filtro dinámico (Inventario, Productos, Caducidad e Historial): el formulario no se vuelve
+// a pintar; al cambiar un filtro se pide el mismo URL con la cabecera X-Fragmento y el servidor devuelve solo
+// el bloque de resultados (@fragment('resultados')). Sin este script queda el formulario GET de siempre.
+document.querySelectorAll('[data-filtro-dinamico]').forEach((formulario) => {
+    const destino = document.querySelector(formulario.dataset.filtroDinamico);
+    const anuncio = document.querySelector('[data-anuncio]');
+
+    if (!destino) {
+        return;
+    }
+
+    let controlador = null;
+    let secuencia = 0;
+    let esperaEscritura;
+    let esperaAnuncio;
+
+    // Con el filtro en vivo el botón sobra: Enter y la tecla de búsqueda del teclado táctil siguen enviando el formulario.
+    formulario.querySelectorAll('[data-buscar]').forEach((elemento) => elemento.setAttribute('hidden', ''));
+
+    const relativa = (direccion) => {
+        const url = new URL(direccion, window.location.href);
+
+        return url.pathname + url.search;
+    };
+
+    const urlDelFormulario = () => {
+        const parametros = new URLSearchParams();
+
+        for (const [nombre, valor] of new FormData(formulario)) {
+            if (String(valor).trim() !== '') {
+                parametros.append(nombre, String(valor).trim());
+            }
+        }
+
+        const consulta = parametros.toString();
+
+        return relativa(formulario.getAttribute('action')) + (consulta ? `?${consulta}` : '');
+    };
+
+    // Lleva al formulario los valores de un URL (Atrás, «Quitar filtros»): lo ausente vuelve a su valor por defecto.
+    const sincronizar = (parametros) => {
+        [...formulario.elements].forEach((elemento) => {
+            if (!elemento.name || elemento.type === 'hidden' || elemento.type === 'submit' || elemento.type === 'button') {
+                return;
+            }
+
+            if (elemento.type === 'checkbox') {
+                elemento.checked = parametros.has(elemento.name);
+            } else if (elemento.tagName === 'SELECT') {
+                elemento.value = parametros.get(elemento.name) ?? elemento.options[0].value;
+            } else {
+                elemento.value = parametros.get(elemento.name) ?? '';
+            }
+        });
+    };
+
+    const anunciar = () => {
+        clearTimeout(esperaAnuncio);
+        esperaAnuncio = setTimeout(() => {
+            const total = Number(destino.querySelector('[data-contador]')?.dataset.total ?? NaN);
+            const texto = destino.querySelector('[data-contador]')?.textContent.trim() ?? '';
+
+            if (anuncio) {
+                anuncio.textContent = total === 0 ? 'Sin resultados' : texto;
+            }
+        }, 400);
+    };
+
+    const cargar = async (direccion, historial, enfocar = false) => {
+        controlador?.abort();
+        controlador = new AbortController();
+
+        const actual = ++secuencia;
+
+        destino.setAttribute('aria-busy', 'true');
+
+        try {
+            const respuesta = await fetch(direccion, {
+                headers: { 'X-Fragmento': '1', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                signal: controlador.signal,
+            });
+
+            if (actual !== secuencia) {
+                return;
+            }
+
+            // Sesión caducada: el servidor redirige al inicio de sesión; se navega a la página completa.
+            if (respuesta.redirected || respuesta.status === 401 || respuesta.status === 419) {
+                window.location.href = direccion;
+
+                return;
+            }
+
+            if (!respuesta.ok) {
+                throw new Error(`HTTP ${respuesta.status}`);
+            }
+
+            destino.innerHTML = await respuesta.text();
+
+            if (actual !== secuencia) {
+                return;
+            }
+
+            if (historial === 'push') {
+                window.history.pushState(null, '', direccion);
+            } else if (historial === 'replace') {
+                window.history.replaceState(null, '', direccion);
+            }
+
+            anunciar();
+
+            if (enfocar) {
+                destino.focus({ preventScroll: true });
+                destino.scrollIntoView({ block: 'start' });
+            }
+        } catch (error) {
+            if (error.name === 'AbortError' || actual !== secuencia) {
+                return;
+            }
+
+            destino.innerHTML = '<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2" role="alert">'
+                + '<span>No se pudo actualizar la lista.</span>'
+                + '<button type="button" class="btn btn-sm btn-outline-danger" data-reintentar>Reintentar</button></div>';
+            destino.querySelector('[data-reintentar]').addEventListener('click', () => cargar(direccion, historial, enfocar));
+        } finally {
+            if (actual === secuencia) {
+                destino.setAttribute('aria-busy', 'false');
+            }
+        }
+    };
+
+    const esTexto = (elemento) => elemento.matches('input[type="search"], input[type="text"]');
+
+    formulario.addEventListener('input', (evento) => {
+        if (!esTexto(evento.target)) {
+            return;
+        }
+
+        clearTimeout(esperaEscritura);
+        esperaEscritura = setTimeout(() => cargar(urlDelFormulario(), 'replace'), 300);
+    });
+
+    formulario.addEventListener('change', (evento) => {
+        if (esTexto(evento.target)) {
+            return;
+        }
+
+        clearTimeout(esperaEscritura);
+        cargar(urlDelFormulario(), 'push');
+    });
+
+    // Enter: aplica ya lo escrito (un código de barras llega entero y sin esperas).
+    formulario.addEventListener('submit', (evento) => {
+        evento.preventDefault();
+        clearTimeout(esperaEscritura);
+        cargar(urlDelFormulario(), 'push');
+    });
+
+    formulario.querySelector('[data-limpiar]')?.addEventListener('click', (evento) => {
+        evento.preventDefault();
+        clearTimeout(esperaEscritura);
+        sincronizar(new URLSearchParams());
+        cargar(relativa(formulario.getAttribute('action')), 'push');
+    });
+
+    // Paginación y «Quitar filtros» dentro de los resultados: son URLs reales, así que con Ctrl/clic central siguen abriendo pestaña.
+    destino.addEventListener('click', (evento) => {
+        const enlace = evento.target.closest('a[href]');
+
+        if (!enlace || evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+            return;
+        }
+
+        const url = new URL(enlace.href, window.location.href);
+
+        if (url.pathname !== new URL(formulario.getAttribute('action'), window.location.href).pathname) {
+            return;
+        }
+
+        evento.preventDefault();
+        clearTimeout(esperaEscritura);
+        sincronizar(url.searchParams);
+        cargar(url.pathname + url.search, 'push', true);
+    });
+
+    window.addEventListener('popstate', () => {
+        clearTimeout(esperaEscritura);
+        sincronizar(new URLSearchParams(window.location.search));
+        cargar(window.location.pathname + window.location.search, null);
+    });
+});

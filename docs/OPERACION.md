@@ -1,6 +1,6 @@
 # Operación del sistema
 
-Guía corta para el administrador. Detalle de diseño en `Requerimientos.txt`; copias en `RESTAURACION.md`. El uso diario de las pantallas (recibir, retirar, ajustes, usuarios) está en `GUIA_DE_USO.md`.
+Guía corta para el administrador. Detalle de diseño en `Requerimientos.txt`; copias en `RESTAURACION.md`; instalar en otra computadora en `INSTALACION.md`. El uso diario de las pantallas (recibir, retirar, ajustes, usuarios) está en `GUIA_DE_USO.md`.
 
 ## Cómo está montado
 
@@ -117,4 +117,5 @@ C: guarda el sistema, MySQL y la aplicación. Los registros se limitan solos: La
 
 - **Tablas nuevas:** después de cada migración que cree tablas, ejecuta `database\sql\02_permisos_app.sql` como `root` y `php artisan inventario:verificar-permisos`.
 - **Instalar o reinstalar las copias** (PowerShell como administrador, una vez): `powershell -ExecutionPolicy Bypass -File C:\inventario\scripts\instalar-respaldo.ps1`. Te pide la contraseña de `inventario_backup` y la de cifrado.
+- **Pausar el programa para usar el PC con normalidad** (administrador): `powershell -ExecutionPolicy Bypass -File C:\inventario\scripts\pausar-programa.ps1` detiene Apache, MySQL y Tailscale sin desinstalar ni cambiar nada (siguen en inicio automático). Al reiniciar el PC vuelve todo solo; sin reiniciar, usa `-Reanudar`. `-ConservarTailscale` no detiene Tailscale y `-SoloComprobar` solo muestra el estado. Si el PC sigue encendido a las 23:30 con el programa en pausa, la copia nocturna fallará: reanuda antes.
 - **Reiniciar Apache** (administrador): `Restart-Service Apache2.4`. Necesario tras cambiar `httpd.conf`.

@@ -1,0 +1,83 @@
+﻿<#
+.SYNOPSIS
+    Arma la carpeta «kit» para instalar el inventario en una PC nueva sin descargar nada allí.
+
+.DESCRIPTION
+    Ejecutar en ESTE PC (el de desarrollo), sin administrador y con los cambios confirmados en Git:
+
+        powershell -ExecutionPolicy Bypass -File C:\inventario\scripts\preparar-kit.ps1
+
+    Toma los instaladores de -Descargas (no descarga nada; si falta uno, dice cuál y dónde está), comprueba
+    las firmas digitales, copia instalar-requisitos, arma el instalador del programa con empaquetar.ps1 y
+    escribe SHA256SUMS.txt para que la PC nueva detecte archivos dañados. Copia la carpeta a una memoria USB.
+    Compatible con Windows PowerShell 5.1.
+#>
+[CmdletBinding()]
+param(
+    [string]$Descargas = (Join-Path $env:USERPROFILE 'Downloads'),
+    [string]$Salida = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) "kit-inventario-$(Get-Date -Format 'yyyyMMdd-HHmm')")
+)
+
+$ErrorActionPreference = 'Stop'
+
+# Versiones probadas. Al actualizar una, cambia aquí el patrón y la dirección.
+$lista = @(
+    @{ Patron = 'VC_redist.x64.exe'; Firmado = $true; Url = 'https://aka.ms/vc14/vc_redist.x64.exe' }
+    @{ Patron = 'php-8.5*-vs17-x64.zip'; Firmado = $false; Url = 'https://windows.php.net/download/ (x64 Thread Safe)' }
+    @{ Patron = 'httpd-2.4*-Win64-VS18.zip'; Firmado = $false; Url = 'https://www.apachelounge.com/download/' }
+    @{ Patron = 'mysql-8.4*-winx64.msi'; Firmado = $true; Url = 'https://dev.mysql.com/downloads/mysql/8.4.html' }
+    # 7-Zip no firma sus instaladores: la integridad queda en SHA256SUMS.txt.
+    @{ Patron = '7z*-x64.msi'; Firmado = $false; Url = 'https://www.7-zip.org/download.html' }
+    @{ Patron = 'tailscale-setup-*-amd64.msi'; Firmado = $true; Url = 'https://pkgs.tailscale.com/stable/#windows' }
+)
+
+$archivos = @()
+$faltan = @()
+foreach ($item in $lista) {
+    # Si hay varias versiones, la más reciente.
+    $archivo = Get-ChildItem -LiteralPath $Descargas -Filter $item.Patron -File -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime | Select-Object -Last 1
+    if ($null -eq $archivo) { $faltan += "$($item.Patron)  ->  $($item.Url)"; continue }
+    if ($item.Firmado -and (Get-AuthenticodeSignature -LiteralPath $archivo.FullName).Status -ne 'Valid') {
+        throw "$($archivo.Name) no tiene una firma digital válida. Descárgalo otra vez."
+    }
+    $archivos += $archivo
+}
+if ($faltan.Count -gt 0) {
+    Write-Host "Faltan en ${Descargas}:" -ForegroundColor Red
+    $faltan | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+
+$destino = Join-Path $Salida 'requisitos'
+New-Item -ItemType Directory -Path $destino -Force | Out-Null
+foreach ($archivo in $archivos) {
+    Write-Host "Copiando $($archivo.Name)..."
+    Copy-Item -LiteralPath $archivo.FullName -Destination $destino -Force
+}
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'instalar-requisitos.ps1') -Destination $Salida -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'plantillas\instalar-requisitos.cmd') -Destination $Salida -Force
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\INSTALACION.md') -Destination $Salida -Force
+
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'empaquetar.ps1') -Salida $Salida
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo armar el instalador del programa (empaquetar.ps1).' }
+
+$leeme = @(
+    'INVENTARIO - instalación en una PC nueva (Windows 10/11 de 64 bits)',
+    '',
+    '1. Doble clic en instalar-requisitos.cmd y acepta el permiso de administrador.',
+    '2. Abre Tailscale e inicia sesión.',
+    '3. Doble clic en inventario-instalador-....exe.',
+    '',
+    'Detalles y problemas frecuentes: INSTALACION.md (se abre con el Bloc de notas).'
+)
+[IO.File]::WriteAllLines((Join-Path $Salida 'LEEME.txt'), $leeme, (New-Object Text.UTF8Encoding($true)))
+
+$sumas = @(Get-ChildItem -LiteralPath $Salida -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object {
+    '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash, $_.FullName.Substring($Salida.Length + 1)
+})
+[IO.File]::WriteAllLines((Join-Path $Salida 'SHA256SUMS.txt'), $sumas, (New-Object Text.UTF8Encoding($true)))
+
+$megas = [math]::Round((Get-ChildItem -LiteralPath $Salida -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+Write-Host ''
+Write-Host "Kit listo: $Salida ($megas MB). Copia la carpeta entera a una memoria USB." -ForegroundColor Green

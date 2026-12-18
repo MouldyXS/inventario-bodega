@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ResponderFragmento;
 use App\Models\Categoria;
 use App\Models\Producto;
 use App\Services\CatalogoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProductoController extends Controller
 {
-    public function index(Request $request): View
+    use ResponderFragmento;
+
+    public function index(Request $request): Response
     {
         $busqueda = Str::squish((string) $request->query('q'));
         $categoriaId = $request->integer('categoria') ?: null;
@@ -30,13 +34,13 @@ class ProductoController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('productos.index', [
+        return $this->fragmento($request, view('productos.index', [
             'productos' => $productos,
-            'categorias' => Categoria::orderBy('nombre')->get(),
+            'categorias' => $this->esFragmento($request) ? collect() : Categoria::orderBy('nombre')->get(),
             'busqueda' => $busqueda,
             'categoriaId' => $categoriaId,
             'estado' => $estado,
-        ]);
+        ]));
     }
 
     public function show(Producto $producto): View

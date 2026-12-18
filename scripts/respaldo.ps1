@@ -120,15 +120,18 @@ try {
 
     # El repositorio de código solo existe en este PC: se incluye como paquete de Git (sin .env ni vendor).
     # No es fatal: un fallo de Git no debe impedir la copia de la base de datos.
+    # Una instalación hecha con scripts\instalar.ps1 no tiene repositorio: su código está en el paquete de instalación.
     $paquete = Join-Path $trabajo "codigo_$marca.bundle"
-    try {
+    if (-not (Test-Path -LiteralPath (Join-Path $Repositorio '.git'))) {
+        Escribir-Registro 'Sin repositorio de Git (instalación desde paquete): el código no se incluye.'
+    } else { try {
         if (-not (Test-Path -LiteralPath $Git)) { throw "No existe $Git." }
         & $Git -c "safe.directory=$($Repositorio.Replace('\', '/'))" -C $Repositorio bundle create $paquete --all 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $paquete)) { throw "git bundle falló (código $LASTEXITCODE)." }
         $existentes += $paquete
     } catch {
         Escribir-Registro ('Aviso: no se incluyó el código del proyecto: ' + $_.Exception.Message)
-    }
+    } }
 
     if ($existentes.Count -eq 0) { throw 'Ningún archivo de configuración para copiar.' }
     Ejecutar-Nativo $SieteZip (@('a', '-t7z', '-mx=5', "-p$clave", '-mhe=on', $archivoConfig) + $existentes) '7-Zip (configuración)'

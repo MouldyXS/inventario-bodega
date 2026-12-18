@@ -22,6 +22,8 @@ param(
     [string]$Destino = 'D:\Respaldos\Inventario',
     [string]$Script = 'C:\inventario\scripts\respaldo.ps1',
     [string]$Estado = 'C:\inventario\storage\app\respaldo-estado.json',
+    # La pasa scripts\instalar.ps1, que acaba de fijar esa contraseña; sin ella se pregunta.
+    [Security.SecureString]$ClaveMysqlBackup,
     [switch]$SinPrimeraCopia
 )
 
@@ -49,7 +51,13 @@ function Leer-Secreto([string]$pregunta) {
 }
 
 Write-Host ''
-$claveMysql = Leer-Secreto 'Contraseña de la cuenta MySQL inventario_backup'
+if ($ClaveMysqlBackup) {
+    $puntero = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ClaveMysqlBackup)
+    try { $claveMysql = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($puntero) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($puntero) }
+} else {
+    $claveMysql = Leer-Secreto 'Contraseña de la cuenta MySQL inventario_backup'
+}
 $clave1 = Leer-Secreto 'Contraseña de CIFRADO de las copias (guárdala fuera de este PC)'
 $clave2 = Leer-Secreto 'Repite la contraseña de cifrado'
 if ([string]::IsNullOrEmpty($claveMysql) -or [string]::IsNullOrEmpty($clave1)) { Write-Host 'Las contraseñas no pueden estar vacías.' -ForegroundColor Red; exit 1 }

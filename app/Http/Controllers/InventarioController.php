@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ResponderFragmento;
 use App\Models\Categoria;
 use App\Models\Producto;
 use App\Services\ConfiguracionService;
 use App\Services\ExistenciasService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -17,7 +19,9 @@ use Illuminate\View\View;
  */
 class InventarioController extends Controller
 {
-    public function index(Request $request, ExistenciasService $existencias): View
+    use ResponderFragmento;
+
+    public function index(Request $request, ExistenciasService $existencias): Response
     {
         $busqueda = Str::squish((string) $request->query('q'));
         $categoriaId = $request->integer('categoria') ?: null;
@@ -36,14 +40,14 @@ class InventarioController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('inventario.index', [
+        return $this->fragmento($request, view('inventario.index', [
             'productos' => $productos,
-            'categorias' => Categoria::orderBy('nombre')->get(),
+            'categorias' => $this->esFragmento($request) ? collect() : Categoria::orderBy('nombre')->get(),
             'busqueda' => $busqueda,
             'categoriaId' => $categoriaId,
             'estado' => $estado,
             'bajoMinimo' => $bajoMinimo,
-        ]);
+        ]));
     }
 
     public function show(Request $request, Producto $producto, ExistenciasService $existencias, ConfiguracionService $configuracion): View

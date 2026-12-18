@@ -890,6 +890,44 @@ summary.btn::-webkit-details-marker {
     overflow-wrap: anywhere;
 }
 
+/* Listados con filtro dinámico: el botón Buscar/Filtrar sobra con JavaScript (d-grid vencería a [hidden]). */
+form[data-filtro-dinamico] [hidden] {
+    display: none !important;
+}
+
+[data-resultados] {
+    position: relative;
+}
+
+[data-resultados]:focus {
+    outline: 0;
+}
+
+/* Mientras se actualiza: barra fina en el borde superior; el texto no se atenúa (contraste). */
+[data-resultados][aria-busy="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, transparent, var(--bs-link-color), transparent) 0 0 / 40% 100% no-repeat;
+    animation: barra-carga 1s linear infinite;
+}
+
+@keyframes barra-carga {
+    from { background-position: -40% 0; }
+    to { background-position: 140% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-resultados][aria-busy="true"]::before {
+        animation: none;
+        background: var(--bs-link-color);
+    }
+}
+
 /* Sin existencias: el color pasa a los tokens secundarios (contraste AA); la etiqueta lo dice con texto. */
 .producto-agotado .nombre-producto {
     color: var(--bs-secondary-color);

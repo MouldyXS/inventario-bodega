@@ -14,7 +14,7 @@
         $filtrosActivos = $categoriaId || $estado !== 'activos';
         $hayFiltros = $busqueda !== '' || $filtrosActivos;
     @endphp
-    <form method="GET" action="{{ route('productos.index') }}" class="row g-2 mb-3">
+    <form method="GET" action="{{ route('productos.index') }}" class="row g-2 mb-3" data-filtro-dinamico="#resultados">
         <div class="col-12 col-md-5">
             <label for="q" class="visually-hidden">Buscar</label>
             <input type="search" id="q" name="q" value="{{ $busqueda }}" class="form-control"
@@ -43,11 +43,15 @@
             </select>
         </div>
         </div>
-        <div class="col-12 col-md-2 d-grid">
+        <div class="col-12 col-md-2 d-grid" data-buscar>
             <button type="submit" class="btn btn-outline-primary">Buscar</button>
         </div>
     </form>
+    <p class="visually-hidden" role="status" aria-live="polite" data-anuncio></p>
 
+    <div id="resultados" tabindex="-1" data-resultados aria-busy="false">
+    @fragment('resultados')
+    @include('compartido.contador', ['total' => $productos->total(), 'singular' => 'producto', 'plural' => 'productos'])
     @if ($productos->isEmpty())
         @include('compartido.vacio', ['mensaje' => 'No hay productos que coincidan.', 'quitar' => $hayFiltros ? route('productos.index') : null])
     @else
@@ -90,4 +94,6 @@
 
         {{ $productos->links() }}
     @endif
+    @endfragment
+    </div>
 @endsection
