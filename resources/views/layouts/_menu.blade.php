@@ -16,6 +16,10 @@
         ],
     ];
 
+    if ($modoConteo ?? false) {
+        array_unshift($secciones['Operar'], ['conteo.index', 'Conteo', 'conteo', ['conteo.*']]);
+    }
+
     if (auth()->user()->can('administrar')) {
         $secciones['Administración'] = [
             ['carga-inicial.create', 'Carga inicial', 'carga', ['carga-inicial.*']],

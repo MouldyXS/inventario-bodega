@@ -64,6 +64,16 @@ class Producto extends Model
         return $this->hasOne(Presentacion::class)->where('es_base', true);
     }
 
+    /**
+     * Conteo de la bodega sin terminar (como máximo uno).
+     *
+     * @return HasOne<Conteo, $this>
+     */
+    public function conteoAbierto(): HasOne
+    {
+        return $this->hasOne(Conteo::class)->whereNull('terminado_at');
+    }
+
     /** Palabras de una búsqueda que se tienen en cuenta (acota la consulta). */
     public const MAXIMO_PALABRAS_BUSQUEDA = 10;
 

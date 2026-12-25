@@ -26,6 +26,7 @@ Una bodega de productos de consumo masivo (arroz, aceite, conservas, lácteos, l
 - Entradas, salidas (con sugerencia del lote que vence primero), conversiones de caja a unidades, ajustes por conteo físico y reversiones.
 - Panel de inicio, inventario, historial, y alertas de lotes vencidos, próximos a caducar y bajo el mínimo.
 - Usuarios con rol de administrador o encargado y permisos especiales.
+- Conteo inicial desde la tablet, por partes y entre varias personas: cada producto entra al inventario al terminar de contarlo.
 - Carga inicial de existencias por CSV, con revisión previa y registro todo o nada.
 - Interfaz táctil: botones grandes, accesos rápidos y formularios cómodos en tablet.
 
@@ -35,7 +36,7 @@ Se construye por etapas, con una especificación como autoridad (`docs/Requerimi
 
 - **Hecho (etapas 1 a 8):** catálogo, movimientos, existencias, caducidad, panel, interfaz de tablet, acceso por Tailscale, usuarios, endurecimiento y copias de seguridad.
 - **Interfaz rediseñada:** barra lateral en PC y barra inferior en tablet y móvil, tema claro, oscuro y automático, tablas que se apilan como tarjetas, cantidades con botones − / + e imagen opcional de producto. Contraste AA y desbordes auditados en 25 pantallas.
-- **En curso (etapa 9):** carga inicial y validación contra el conteo físico. La herramienta está lista y probada; falta cargar los datos reales de la bodega.
+- **En curso (etapa 9):** carga inicial y validación contra el conteo físico. Las herramientas (conteo desde la tablet y CSV) están listas y probadas; falta cargar los datos reales de la bodega.
 - **Pendiente u opcional:** probar con un lector de códigos de barras, y copias en la nube o en disco externo.
 
 ## Tecnología

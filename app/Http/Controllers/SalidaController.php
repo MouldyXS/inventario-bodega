@@ -6,6 +6,7 @@ use App\Enums\MotivoMovimiento;
 use App\Enums\TipoMovimiento;
 use App\Http\Controllers\Concerns\BuscaProducto;
 use App\Models\Producto;
+use App\Services\ConteoService;
 use App\Services\ExistenciasService;
 use App\Services\InventarioService;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class SalidaController extends Controller
 {
     use BuscaProducto;
 
-    public function create(Request $request, ExistenciasService $existencias): View|RedirectResponse
+    public function create(Request $request, ExistenciasService $existencias, ConteoService $conteo): View|RedirectResponse
     {
         $producto = $request->filled('producto')
             ? Producto::with('presentaciones')->findOrFail($request->integer('producto'))
@@ -38,6 +39,7 @@ class SalidaController extends Controller
         return view('salidas.form', [
             'producto' => $producto,
             'lotes' => $lotes,
+            'faltaContar' => $conteo->activo() && ! $conteo->yaContado($producto) ? $conteo->estado($producto) : null,
             'porLote' => $existencias->porLoteYPresentacion($producto)->groupBy('lote_id'),
             'presentaciones' => $producto->presentaciones->keyBy('id'),
             'presentacionInicial' => $request->integer('presentacion') ?: null,

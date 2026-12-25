@@ -51,6 +51,8 @@
                 @foreach ($productos as $producto)
                     @php
                         $agotado = $conExistencias && $producto->existencia_fisica === 0;
+                        // Solo con el conteo en marcha: sin contar no es lo mismo que sin existencias.
+                        $faltaContar = isset($producto->conteo_estado) && $producto->conteo_estado !== \App\Enums\EstadoConteo::Contado;
                         $oculto = $coincidentes !== null && ! isset($ocultos[$producto->id]);
                     @endphp
                     <li class="list-group-item p-0 @if ($agotado) producto-agotado @endif" data-producto
@@ -64,12 +66,15 @@
                                 <span class="d-block small text-body-secondary">{{ $producto->marca ?: 'Sin marca' }} · {{ $producto->categoria->nombre }}</span>
                                 @if ($conExistencias)
                                     <span class="d-block small mt-1">
-                                        @if ($agotado)
+                                        @if ($agotado && ! $faltaContar)
                                             @include('compartido.estado', ['tipo' => 'agotado'])
-                                        @else
+                                        @elseif (! $agotado)
                                             <span class="text-body-secondary">Existencias:</span> {{ number_format($producto->existencia_fisica, 0, ',', '.') }} {{ $producto->presentacionBase?->nombre }}
                                         @endif
                                     </span>
+                                @endif
+                                @if ($faltaContar)
+                                    <span class="d-block small mt-1">@include('compartido.estado', ['tipo' => $producto->conteo_estado->value])</span>
                                 @endif
                             </span>
                             <svg class="icono text-body-secondary" aria-hidden="true"><use href="#i-siguiente"/></svg>

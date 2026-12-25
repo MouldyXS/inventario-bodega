@@ -54,7 +54,20 @@ La tablet no puede operar. Anota los movimientos en papel (producto, lote, caduc
 2. A los 3 o 4 minutos, desde la tablet, abre `https://<equipo>.<tailnet>.ts.net` e inicia sesión en la aplicación.
 3. Si no responde: inicia sesión en Windows y ejecuta las comprobaciones rápidas.
 
-## Carga inicial de existencias (una vez)
+## Conteo de la bodega desde la tablet
+
+Es la forma recomendada de cargar el inventario inicial: se cuenta por partes y cada producto terminado ya se usa. Alternativa: el CSV del apartado siguiente.
+
+1. Asegúrate de que no queden datos de prueba y de que haya una copia reciente.
+2. Crea las categorías. En **Usuarios**, da «Gestionar el catálogo» a quien vaya a contar y deba crear productos.
+3. **Configuración > Empezar conteo**. Aparece «Conteo» en el menú de todos.
+4. Empieza por una sola estantería y mide cuánto se tarda antes de seguir. El uso está en `GUIA_DE_USO.md`, «Contar la bodega».
+5. Al terminar, revisa los «Sin contar» y pulsa **Configuración > Cerrar conteo**. No se cierra si hay productos a medias.
+6. Haz una copia nueva (`Start-ScheduledTask -TaskName InventarioRespaldo`).
+
+Cada producto terminado es una entrada con motivo «Carga inicial» y observación «Conteo en tablet». Para corregir una cantidad ya registrada usa **Ajuste por conteo**.
+
+## Carga inicial de existencias con un archivo (una vez)
 
 1. Antes de empezar, crea en el catálogo todos los productos y presentaciones (cajas, paquetes) que vas a contar.
 2. En la aplicación, como administrador: **Carga inicial > Descargar plantilla**. Trae una fila por cada presentación activa.

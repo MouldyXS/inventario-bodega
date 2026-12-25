@@ -3,7 +3,41 @@
 @section('titulo', 'Configuración')
 
 @section('contenido')
-    <x-cabecera-pagina titulo="Configuración">Copias de seguridad, imágenes y alertas de caducidad.</x-cabecera-pagina>
+    <x-cabecera-pagina titulo="Configuración">Conteo de la bodega, copias de seguridad, imágenes y alertas de caducidad.</x-cabecera-pagina>
+
+    <div class="card card-body mb-4" style="max-width: 32rem">
+        <h2 class="h5">Conteo de la bodega</h2>
+        @error('modo_conteo')
+            <div class="alert alert-danger" role="alert">{{ $message }}</div>
+        @enderror
+        @if ($conteoActivo)
+            <p class="mb-2"><strong>En marcha.</strong> {{ $conteoResumen['contado'] }} contados · {{ $conteoResumen['a_medias'] }} a medias · {{ $conteoResumen['sin_contar'] }} sin contar.</p>
+            @if ($conteoPendientes->isNotEmpty())
+                <p class="mb-1">Para cerrarlo, termina antes los que están a medias:</p>
+                <ul class="mb-3">
+                    @foreach ($conteoPendientes as $pendiente)
+                        <li><a href="{{ route('conteo.show', $pendiente) }}">{{ $pendiente->nombre }}</a></li>
+                    @endforeach
+                </ul>
+            @endif
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('conteo.index') }}" class="btn btn-primary">Ir al conteo</a>
+                @if ($conteoPendientes->isEmpty())
+                    <form method="POST" action="{{ route('configuracion.conteo.cerrar') }}" data-un-envio>
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-outline-secondary">Cerrar conteo</button>
+                    </form>
+                @endif
+            </div>
+        @else
+            <p>Añade «Conteo» al menú para contar la bodega desde la tablet. Mientras esté en marcha, Recibir se detiene con los productos que falten por contar.</p>
+            <form method="POST" action="{{ route('configuracion.conteo.empezar') }}" data-un-envio>
+                @csrf
+                <button type="submit" class="btn btn-primary">Empezar conteo</button>
+            </form>
+        @endif
+    </div>
 
     <div class="card card-body mb-4" style="max-width: 32rem">
         <h2 class="h5">Copias de seguridad</h2>

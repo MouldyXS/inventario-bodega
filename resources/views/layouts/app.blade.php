@@ -63,6 +63,11 @@
             <a href="{{ route('inicio') }}" @class(['active' => request()->routeIs('inicio')]) @if (request()->routeIs('inicio')) aria-current="page" @endif>
                 <svg class="icono" aria-hidden="true"><use href="#i-inicio"/></svg><span>Inicio</span>
             </a>
+            @if ($modoConteo ?? false)
+                <a href="{{ route('conteo.index') }}" @class(['active' => request()->routeIs('conteo.*')]) @if (request()->routeIs('conteo.*')) aria-current="page" @endif>
+                    <svg class="icono" aria-hidden="true"><use href="#i-conteo"/></svg><span>Conteo</span>
+                </a>
+            @endif
             <a href="{{ route('recepciones.create') }}" @class(['active' => request()->routeIs('recepciones.*')]) @if (request()->routeIs('recepciones.*')) aria-current="page" @endif>
                 <svg class="icono" aria-hidden="true"><use href="#i-recibir"/></svg><span>Recibir</span>
             </a>

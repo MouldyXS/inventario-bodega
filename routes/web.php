@@ -7,6 +7,7 @@ use App\Http\Controllers\CargaInicialController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CodigoBarrasController;
 use App\Http\Controllers\ConfiguracionController;
+use App\Http\Controllers\ConteoController;
 use App\Http\Controllers\ConversionController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\HistorialController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\RecepcionController;
 use App\Http\Controllers\ReversionController;
 use App\Http\Controllers\SalidaController;
 use App\Http\Controllers\UsuarioController;
+use App\Http\Middleware\ModoConteoActivo;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -45,6 +47,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
     Route::get('/inventario/{producto}', [InventarioController::class, 'show'])->name('inventario.show');
 
+    // Conteo de la bodega: cualquier usuario autenticado, solo con el modo conteo activo.
+    Route::middleware(ModoConteoActivo::class)->prefix('conteo')->name('conteo.')->group(function () {
+        Route::get('/', [ConteoController::class, 'index'])->name('index');
+        Route::middleware('can:gestionar-catalogo')->group(function () {
+            Route::get('/crear', [ConteoController::class, 'crear'])->name('crear');
+            Route::post('/productos', [ConteoController::class, 'guardar'])->name('guardar');
+        });
+        Route::get('/{producto}', [ConteoController::class, 'show'])->name('show')->whereNumber('producto');
+        Route::post('/{producto}/anotaciones', [ConteoController::class, 'anotar'])->name('anotar');
+        Route::delete('/{producto}/anotaciones/{anotacion}', [ConteoController::class, 'quitar'])->name('quitar')->whereNumber('anotacion');
+        Route::post('/{producto}/mas', [ConteoController::class, 'encontrarMas'])->name('mas');
+        Route::get('/{producto}/terminar', [ConteoController::class, 'confirmar'])->name('confirmar');
+        Route::post('/{producto}/terminar', [ConteoController::class, 'terminar'])->name('terminar');
+    });
+
     // Ajustes y corrección de lotes (§2.3): administrador o puede_ajustar_inventario.
     Route::middleware('can:ajustar-inventario')->group(function () {
         Route::get('/inventario/{producto}/ajuste', [AjusteController::class, 'create'])->name('ajustes.create');
@@ -65,6 +82,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:administrar')->group(function () {
         Route::get('/configuracion', [ConfiguracionController::class, 'edit'])->name('configuracion.edit');
         Route::put('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+
+        Route::post('/configuracion/conteo', [ConfiguracionController::class, 'empezarConteo'])->name('configuracion.conteo.empezar');
+        Route::delete('/configuracion/conteo', [ConfiguracionController::class, 'cerrarConteo'])->name('configuracion.conteo.cerrar');
 
         Route::get('/carga-inicial', [CargaInicialController::class, 'create'])->name('carga-inicial.create');
         Route::get('/carga-inicial/plantilla', [CargaInicialController::class, 'plantilla'])->name('carga-inicial.plantilla');

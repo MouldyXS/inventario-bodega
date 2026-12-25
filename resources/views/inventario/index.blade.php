@@ -73,19 +73,22 @@
                 </thead>
                 <tbody role="rowgroup">
                     @foreach ($productos as $producto)
+                        @php($faltaContar = isset($producto->conteo_estado) && ! $producto->ya_contado)
                         <tr role="row">
                             <td role="cell" data-etiqueta="">
                                 <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
                                     @include('compartido.miniatura', ['producto' => $producto, 'lado' => 44])
                                     <a href="{{ route('inventario.show', $producto) }}">{{ $producto->nombre }}</a>
-                                    @if ($producto->stock_minimo !== null && $producto->existencia_disponible < $producto->stock_minimo)
+                                    @if ($faltaContar)
+                                        @include('compartido.estado', ['tipo' => $producto->conteo_estado->value])
+                                    @elseif ($producto->stock_minimo !== null && $producto->existencia_disponible < $producto->stock_minimo)
                                         @include('compartido.estado', ['tipo' => 'bajo'])
                                     @endif
                                 </div>
                             </td>
                             <td role="cell" data-etiqueta="Categoría">{{ $producto->categoria->nombre }}</td>
-                            <td role="cell" data-etiqueta="Disponible" class="text-end fw-semibold">{{ $producto->existencia_disponible }}</td>
-                            <td role="cell" data-etiqueta="Física" class="text-end text-body-secondary">{{ $producto->existencia_fisica }}</td>
+                            <td role="cell" data-etiqueta="Disponible" class="text-end fw-semibold">{{ $faltaContar ? '—' : $producto->existencia_disponible }}</td>
+                            <td role="cell" data-etiqueta="Física" class="text-end text-body-secondary">{{ $faltaContar ? '—' : $producto->existencia_fisica }}</td>
                             <td role="cell" data-etiqueta="Unidad">{{ $producto->presentacionBase?->nombre }}</td>
                         </tr>
                     @endforeach

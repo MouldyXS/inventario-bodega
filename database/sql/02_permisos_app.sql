@@ -32,3 +32,9 @@ GRANT SELECT, INSERT ON inventario.detalles_movimiento TO 'inventario_app'@'127.
 
 -- Etapa 5: configuración ---------------------------------------------------
 GRANT SELECT, INSERT, UPDATE ON inventario.configuracion TO 'inventario_app'@'127.0.0.1';
+
+-- Conteo desde la tablet ---------------------------------------------------
+-- conteos: UPDATE para terminarlos. Sin DELETE.
+GRANT SELECT, INSERT, UPDATE ON inventario.conteos TO 'inventario_app'@'127.0.0.1';
+-- Una anotación equivocada se quita (solo mientras el conteo está abierto); no se modifica.
+GRANT SELECT, INSERT, DELETE ON inventario.conteo_anotaciones TO 'inventario_app'@'127.0.0.1';

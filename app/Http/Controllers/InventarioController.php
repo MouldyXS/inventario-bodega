@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResponderFragmento;
 use App\Models\Categoria;
 use App\Models\Producto;
 use App\Services\ConfiguracionService;
+use App\Services\ConteoService;
 use App\Services\ExistenciasService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class InventarioController extends Controller
 {
     use ResponderFragmento;
 
-    public function index(Request $request, ExistenciasService $existencias): Response
+    public function index(Request $request, ExistenciasService $existencias, ConteoService $conteo): Response
     {
         $busqueda = Str::squish((string) $request->query('q'));
         $categoriaId = $request->integer('categoria') ?: null;
@@ -32,6 +33,8 @@ class InventarioController extends Controller
         $bajoMinimo = $request->boolean('bajo_minimo');
 
         $productos = ($bajoMinimo ? $existencias->consultaBajoMinimo() : $existencias->consultaProductos())
+            // Con el conteo en marcha, lo que falta contar no se muestra como cero.
+            ->when($conteo->activo(), fn (Builder $query) => $conteo->conEstado($query))
             ->with(['categoria', 'presentacionBase'])
             ->when($busqueda !== '', fn (Builder $query) => $query->buscar($busqueda))
             ->when($categoriaId, fn (Builder $query) => $query->where('productos.categoria_id', $categoriaId))
@@ -50,7 +53,7 @@ class InventarioController extends Controller
         ]));
     }
 
-    public function show(Request $request, Producto $producto, ExistenciasService $existencias, ConfiguracionService $configuracion): View
+    public function show(Request $request, Producto $producto, ExistenciasService $existencias, ConfiguracionService $configuracion, ConteoService $conteo): View
     {
         $producto->load(['categoria', 'presentaciones']);
         $incluirAgotados = $request->boolean('agotados');
@@ -61,6 +64,7 @@ class InventarioController extends Controller
 
         return view('inventario.show', [
             'producto' => $producto,
+            'faltaContar' => $conteo->activo() && ! $conteo->yaContado($producto) ? $conteo->estado($producto) : null,
             'lotes' => $lotes,
             'porLote' => $porLote,
             'presentaciones' => $producto->presentaciones->keyBy('id'),

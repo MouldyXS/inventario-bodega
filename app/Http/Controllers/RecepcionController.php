@@ -6,6 +6,7 @@ use App\Enums\MotivoMovimiento;
 use App\Enums\TipoMovimiento;
 use App\Http\Controllers\Concerns\BuscaProducto;
 use App\Models\Producto;
+use App\Services\ConteoService;
 use App\Services\InventarioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class RecepcionController extends Controller
 {
     use BuscaProducto;
 
-    public function create(Request $request): View|RedirectResponse
+    public function create(Request $request, ConteoService $conteo): View|RedirectResponse
     {
         $producto = $request->filled('producto')
             ? Producto::where('activo', true)->with('presentaciones')->findOrFail($request->integer('producto'))
@@ -30,6 +31,18 @@ class RecepcionController extends Controller
 
         if ($producto === null) {
             return $this->buscarProducto($request, 'recepciones.create', 'Nueva recepción');
+        }
+
+        if ($conteo->detieneRecepcion($producto)) {
+            $abierto = $conteo->conteoAbierto($producto);
+
+            return view('recepciones.sin-contar', [
+                'producto' => $producto,
+                'estado' => $conteo->estado($producto),
+                'conteoId' => $abierto?->id,
+                'huella' => $conteo->huella($abierto),
+                'token' => (string) Str::uuid(),
+            ]);
         }
 
         return view('recepciones.form', [
@@ -42,7 +55,7 @@ class RecepcionController extends Controller
         ]);
     }
 
-    public function store(Request $request, InventarioService $inventario): RedirectResponse
+    public function store(Request $request, InventarioService $inventario, ConteoService $conteo): RedirectResponse
     {
         // Las líneas añadidas en pantalla y dejadas en blanco se ignoran.
         $request->merge(['lineas' => array_values(array_filter(
@@ -72,10 +85,17 @@ class RecepcionController extends Controller
             'lineas.*.costo_unitario.min' => 'El costo no puede ser negativo.',
         ]);
 
+        $producto = Producto::findOrFail($datos['producto_id']);
+
+        // El conteo empezó con este formulario ya abierto: la pantalla explica qué hacer.
+        if ($conteo->detieneRecepcion($producto)) {
+            return redirect()->route('recepciones.create', ['producto' => $producto->id]);
+        }
+
         $resultado = $inventario->registrarEntrada(
             $request->user(),
             $datos['token'],
-            Producto::findOrFail($datos['producto_id']),
+            $producto,
             Carbon::parse($datos['fecha']),
             MotivoMovimiento::from($datos['motivo']),
             $datos['lineas'],

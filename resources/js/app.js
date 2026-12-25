@@ -103,6 +103,22 @@ document.addEventListener('click', (evento) => {
     campo.dispatchEvent(new Event('input', { bubbles: true })); // sin focus(): no abre el teclado de la tablet
 });
 
+// Formularios con data-un-envio: ayuda contra el doble toque; la garantía es el token del servidor.
+document.addEventListener('submit', (evento) => {
+    if (evento.defaultPrevented || !evento.target.hasAttribute('data-un-envio')) {
+        return;
+    }
+
+    evento.target.querySelectorAll('button[type="submit"]').forEach((boton) => (boton.disabled = true));
+});
+
+// Al volver atrás, el navegador puede restaurar la página con los botones desactivados.
+window.addEventListener('pageshow', (evento) => {
+    if (evento.persisted) {
+        document.querySelectorAll('form[data-un-envio] button[type="submit"]').forEach((boton) => (boton.disabled = false));
+    }
+});
+
 // Contraseña: botón «Mostrar / Ocultar» (el mismo <input>, solo cambia su tipo).
 document.addEventListener('click', (evento) => {
     const boton = evento.target.closest('[data-mostrar-clave]');
@@ -325,6 +341,8 @@ document.querySelectorAll('[data-filtro-dinamico]').forEach((formulario) => {
 
             if (elemento.type === 'checkbox') {
                 elemento.checked = parametros.has(elemento.name);
+            } else if (elemento.type === 'radio') {
+                elemento.checked = elemento.value === (parametros.get(elemento.name) ?? '');
             } else if (elemento.tagName === 'SELECT') {
                 elemento.value = parametros.get(elemento.name) ?? elemento.options[0].value;
             } else {

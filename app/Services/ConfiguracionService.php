@@ -21,6 +21,8 @@ class ConfiguracionService
 
     public const DIAS_ALERTA_MAXIMO = 365;
 
+    public const MODO_CONTEO = 'modo_conteo';
+
     /**
      * RF-08: días antes de la caducidad en que un lote pasa a "próximo a caducar".
      */
@@ -42,5 +44,14 @@ class ConfiguracionService
         }
 
         Configuracion::updateOrCreate(['clave' => self::DIAS_ALERTA_CADUCIDAD], ['valor' => (string) $dias]);
+    }
+
+    /**
+     * Conteo de la bodega en marcha. Apagado (valor inicial), el sistema se
+     * comporta como siempre. Lo cambia ConteoService.
+     */
+    public function modoConteo(): bool
+    {
+        return Configuracion::find(self::MODO_CONTEO)?->valor === '1';
     }
 }

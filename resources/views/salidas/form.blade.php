@@ -9,7 +9,15 @@
     </x-cabecera-producto>
 
     @if ($lotes->isEmpty())
-        <div class="alert alert-warning">Este producto no tiene existencias.</div>
+        @if ($faltaContar)
+            <div class="alert alert-warning">
+                {{ $faltaContar === \App\Enums\EstadoConteo::AMedias ? 'El conteo de este producto está a medias.' : 'Este producto todavía está sin contar.' }}
+                Hasta que se termine de contar, sus salidas se manejan como hasta ahora, fuera del sistema.
+                <a href="{{ route('conteo.show', $producto) }}" class="alert-link">Ir al conteo</a>
+            </div>
+        @else
+            <div class="alert alert-warning">Este producto no tiene existencias.</div>
+        @endif
     @else
         {{-- RF-07: lotes en orden FEFO; el recomendado se señala, no se elige solo. --}}
         <div class="table-responsive mb-3">

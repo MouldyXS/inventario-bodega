@@ -689,7 +689,32 @@ Ejemplos de cantidades:
 | valor | VARCHAR(255) | |
 | updated_at | TIMESTAMP | |
 
-Valor inicial: `dias_alerta_caducidad` = 30.
+Valor inicial: `dias_alerta_caducidad` = 30. `modo_conteo` = 1 mientras el conteo de la bodega está en marcha; ausente o 0, apagado.
+
+### conteos
+
+| Campo | Tipo | Restricciones y notas |
+|---|---|---|
+| id | BIGINT UNSIGNED | Clave primaria |
+| producto_id | BIGINT UNSIGNED | Clave foránea |
+| adicional | BOOLEAN | Verdadero si se abrió con «Encontré más» |
+| abierto_por, terminado_por | BIGINT UNSIGNED | Claves foráneas a `users`; `terminado_por` es NULL mientras está abierto |
+| terminado_at | DATETIME NULL | |
+| movimiento_id | BIGINT UNSIGNED NULL | Único. Entrada registrada al terminar; NULL si se terminó en cero |
+| token_cierre | CHAR(36) NULL | Único |
+| producto_abierto | Generada | `producto_id` mientras está abierto, NULL después. Único: un conteo abierto por producto |
+
+### conteo_anotaciones
+
+| Campo | Tipo | Restricciones y notas |
+|---|---|---|
+| id | BIGINT UNSIGNED | Clave primaria |
+| conteo_id, presentacion_id, producto_id | BIGINT UNSIGNED | Claves foráneas compuestas: conteo y presentación del mismo producto |
+| fecha_caducidad | DATE NULL | Obligatoria si el producto controla caducidad |
+| cantidad | INT | `CHECK (cantidad > 0)` |
+| usuario_id | BIGINT UNSIGNED | Clave foránea |
+| token | CHAR(36) | Único |
+| created_at | TIMESTAMP | |
 
 Además se usan las tablas estándar del framework: sesiones, caché, restablecimiento de contraseñas y migraciones.
 
@@ -897,7 +922,8 @@ Privilegios de `inventario_app`:
 | Tablas | Privilegios |
 |---|---|
 | `movimientos`, `detalles_movimiento` | `SELECT`, `INSERT` |
-| `productos`, `presentaciones`, `lotes`, `categorias`, `users`, `configuracion` | `SELECT`, `INSERT`, `UPDATE` |
+| `productos`, `presentaciones`, `lotes`, `categorias`, `users`, `configuracion`, `conteos` | `SELECT`, `INSERT`, `UPDATE` |
+| `conteo_anotaciones` | `SELECT`, `INSERT`, `DELETE` |
 | `codigos_barras` y tablas de sesiones, caché y restablecimiento de contraseñas | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
 
 - Los privilegios se conceden tabla por tabla, y no sobre toda la base, porque un privilegio concedido a nivel de base no puede retirarse para una tabla concreta.
@@ -1064,6 +1090,19 @@ Solo para el administrador:
 - Alta, edición y activación de usuarios.
 - Asignación del rol y de los permisos especiales.
 - Periodo de alerta de caducidad.
+- Empezar y cerrar el conteo de la bodega.
+
+## 9.11. Conteo de la bodega
+
+Solo existe mientras el administrador lo tiene en marcha; apagado, el sistema funciona como si no existiera. Cualquier usuario cuenta; crear productos requiere `puede_gestionar_catalogo`.
+
+- Un producto entra al sistema cuando se termina de contar. Lo anotado antes no es existencia.
+- Estados: sin contar, a medias (conteo abierto con anotaciones) y contado (un conteo terminado o algún movimiento).
+- Terminar registra una sola entrada con motivo `carga_inicial`, agrupada por presentación y caducidad. En cero no crea movimiento.
+- «Encontré más» abre otro conteo de un producto ya contado, y lo anotado se suma.
+- Recibir se detiene con los productos que faltan por contar, para no sumar dos veces lo que llega.
+- Retirar e Inventario distinguen «Sin contar» y «A medias» de «Sin existencias».
+- No se cierra con productos a medias.
 
 ---
 
@@ -1454,10 +1493,11 @@ Resultado esperado:
 | Gestión de usuarios | Confirmado (Etapa 8) | Pantalla Usuarios (solo administrador), Mi cuenta y `inventario:cerrar-sesiones`; siempre queda un administrador activo. |
 | Rediseño de la interfaz | Confirmado (rediseño, 30-10-2026) | Barra lateral en PC y barra inferior con hoja «Más» en tablet y móvil; tema claro, oscuro y automático (sigue al sistema, también si cambia con la página abierta); tablas que se apilan como tarjetas bajo 1024 px conservando la semántica de tabla; cantidades con − / +; motivo segmentado; contraseñas con «Mostrar»; salto al contenido y foco visible. Sin cambios de rutas, campos, validaciones ni permisos. Auditoría automática en navegador: contraste AA de texto sin fallos y sin desbordes en 25 pantallas, 2 temas y 3 anchos. Pendiente solo la prueba con lector de pantalla real (TalkBack en la tablet, NVDA en el PC). |
 | Imagen principal de producto | Confirmado (código); despliegue pendiente | Opcional; la carga, sustitución y retirada son solo del administrador y todos la ven. Se guardan miniatura (160 px) y versión media (1000 px) en WebP con GD, sin el original, en `storage/app/private/productos`, con la versión en la URL y caché privada. Límites de memoria calculados antes de decodificar, orientación EXIF y transparencia conservadas, y borrado de la versión anterior tras el commit. Va en las copias y en la prueba de restauración. Para activarla en producción hay que migrar (`productos.imagen`), habilitar `gd` y `exif` y subir `upload_max_filesize` a 10M y `post_max_size` a 12M en `C:\php\php.ini` (ver `docs/OPERACION.md`). |
-| Guía de uso | Confirmado (texto y 10 capturas) | `docs/GUIA_DE_USO.md`: guía en español para el encargado y el administrador, con los rótulos reales de las pantallas, la tabla de permisos de §2.3, glosario y problemas frecuentes. Capturas con datos ficticios en `docs/img/guia/`. Falta leerla una vez desde la tablet. |
+| Guía de uso | Confirmado (texto y 12 capturas) | `docs/GUIA_DE_USO.md`: guía en español para el encargado y el administrador, con los rótulos reales de las pantallas, la tabla de permisos de §2.3, glosario y problemas frecuentes. Capturas con datos ficticios en `docs/img/guia/`. Falta leerla una vez desde la tablet. |
 | Selector de productos en Recibir y Retirar | Confirmado (código); falta probar con TalkBack y lector real | Paso 1 con lista completa filtrable al escribir (ver §9.4), con búsqueda por cualquier palabra sin tildes ni mayúsculas, aviso de «sin coincidencias», teclado (↓ ↑ Esc Enter), región viva para lectores de pantalla y funcionamiento sin JavaScript. Retirar muestra existencias y marca «Sin existencias». No cambia ninguna regla de recepción ni de salida. |
 | Filtro dinámico en listados | Confirmado (código); falta probar con TalkBack | Inventario, Productos, Caducidad e Historial actualizan los resultados al escribir (300 ms) o al cambiar un filtro, sin recargar: el navegador pide el mismo URL con la cabecera `X-Fragmento` y el servidor devuelve solo el bloque `@fragment('resultados')` (con `Vary` y `no-store`). Mantiene URL compartible, Atrás/Adelante, paginación, aviso a lectores de pantalla y reintento si falla la red. `Producto::scopeBuscar` exige todas las palabras (hasta 10) en nombre o marca, en cualquier orden. Sin JavaScript queda el formulario con su botón. |
 | Instalación en otra computadora | Confirmado (código); falta probar en una PC nueva | Instalación nueva y vacía. `scripts/empaquetar.ps1` arma, desde el último commit, un .zip con `vendor` sin dependencias de desarrollo y los recursos compilados, sin datos ni secretos, y un .exe (IExpress, lanzador `scripts/plantillas/instalar-exe.cmd`) que pide permisos de administrador y ejecuta el instalador. `scripts/instalar.ps1` (administrador) lo copia a `C:\inventario` y configura `php.ini`, Apache (plantilla `scripts/plantillas/httpd.conf`, servicio `Apache2.4`), MySQL (`127.0.0.1`, sin X), `.env` con contraseñas aleatorias, cuentas de §6.5, migraciones y permisos, Tailscale, primer administrador y copias. Es idempotente y también actualiza. `scripts/preparar-kit.ps1` arma además un kit sin internet (instaladores, sumas SHA-256 e `instalar-requisitos.ps1`, que instala Visual C++, PHP, Apache, MySQL, 7-Zip y Tailscale). Guía en `docs/INSTALACION.md`. |
+| Conteo de la bodega desde la tablet | Confirmado (desplegado el 24-12-2026, con el conteo apagado); falta contar de verdad | Pantalla Conteo (§9.11), aprobada por el cliente para poder cargar el inventario sin ordenar ni listar todo antes. Convive con la carga por CSV. No se piden código de lote, costo, imagen ni existencias mínimas al contar; con la fecha ilegible, el producto se aparta. Un solo conteo abierto por producto, tokens contra el doble toque y bloqueo del producto, con pruebas de concurrencia en procesos reales. Diseño y plan en `docs/superpowers/`. |
 | Ubicación dentro de la bodega | No confirmada | No implementar todavía. |
 | Notificaciones externas | Posterior | Solo alertas en pantalla. |
 

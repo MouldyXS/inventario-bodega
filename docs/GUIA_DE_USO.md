@@ -8,7 +8,7 @@ Esta guía explica, paso a paso, cómo se trabaja con el sistema en el día a d�
 
 - **Entrar:** abre la dirección del sistema, escribe tu correo y tu contraseña y pulsa el botón de entrar. Si escribes mal la contraseña verás «El correo o la contraseña no son correctos». El botón **Mostrar** deja ver lo que escribes.
 - **Salir:** **Cerrar sesión**, al final del menú. Hazlo siempre en una tablet compartida.
-- **El menú:** en el computador está a la izquierda; en la tablet y el teléfono, abajo, con un botón **Más** que abre el resto. Las secciones son **Operar** (Recibir, Retirar), **Consultar** (Inventario, Caducidad, Historial), **Catálogo** (Productos, Categorías) y, solo para el administrador, **Administración** (Carga inicial, Usuarios, Configuración).
+- **El menú:** en el computador está a la izquierda; en la tablet y el teléfono, abajo, con un botón **Más** que abre el resto. Las secciones son **Operar** (Recibir, Retirar), **Consultar** (Inventario, Caducidad, Historial), **Catálogo** (Productos, Categorías) y, solo para el administrador, **Administración** (Carga inicial, Usuarios, Configuración). Mientras se cuenta la bodega aparece además **Conteo**.
 - **Tema:** el botón **Tema** alterna entre automático (sigue a la tablet), claro y oscuro. En el computador, el botón junto al nombre contrae el menú a solo iconos.
 - **Cantidades:** los botones **−** y **+** suben o bajan la cantidad de uno en uno; también puedes escribirla.
 - **Nada se borra:** cada entrada, salida, conversión o ajuste queda en el historial con quién lo hizo y cuándo. Si algo se registró mal, no se borra: se **revierte** (ver más abajo).
@@ -19,11 +19,12 @@ Esta guía explica, paso a paso, cómo se trabaja con el sistema en el día a d�
 |---|---|---|---|
 | Consultar productos, existencias, lotes, alertas e historial | Sí | Sí | Sí |
 | Recibir, retirar y abrir cajas (convertir) | Sí | Sí | Sí |
+| Contar la bodega (mientras el conteo está en marcha) | Sí | Sí | Sí |
 | Gestionar categorías, productos, presentaciones y códigos de barras | No | Con «Gestionar el catálogo» | Sí |
 | Ajustar el inventario y corregir un lote | No | Con «Ajustar el inventario y corregir lotes» | Sí |
 | Revertir movimientos | No | Con «Revertir movimientos» | Sí |
 | Subir o quitar la imagen de un producto | No | No | Sí |
-| Usuarios, permisos, configuración y carga inicial | No | No | Sí |
+| Usuarios, permisos, configuración, carga inicial, y empezar o cerrar el conteo | No | No | Sí |
 
 Si no ves un botón de esta guía, es porque tu cuenta no tiene ese permiso. Pídeselo al administrador.
 
@@ -40,6 +41,26 @@ La pantalla **Inicio** muestra accesos grandes: **Recibir mercancía**, **Retira
 El mismo Inicio en tema oscuro:
 
 ![Pantalla de inicio en tema oscuro](img/guia/10-inicio-oscuro.webp)
+
+## Contar la bodega
+
+**Conteo** aparece en el menú solo mientras el administrador lo tiene en marcha. Sirve para el inventario inicial: se cuenta por partes, sin ordenar todo antes, y **cada producto entra al sistema cuando se termina de contar**. Desde ese momento hay que registrar todo lo que entra y sale de él; los demás siguen manejándose como hasta ahora.
+
+Cada producto está **Sin contar**, **A medias** (lo anotado está guardado, pero todavía no es existencia) o **Contado**.
+
+![Lista de productos del conteo, con su estado](img/guia/11-conteo-lista.webp)
+
+1. Pulsa **Conteo** y busca el producto. Si no está en la lista y tienes el permiso de catálogo, pulsa **Crear producto**; si no lo tienes, pide que lo creen.
+2. En **¿Cómo viene?** elige la presentación (caja, unidad…), escribe la **Cantidad** y la fecha de **Vence**, y pulsa **Anotar**. Se guarda al instante.
+3. Si el mismo producto aparece en otro rincón o con otra fecha, anótalo otra vez: se suma solo. Si te equivocaste, pulsa **Quitar** en esa línea.
+4. Pulsa **Seguir después** para dejarlo a medias, o **Terminado** cuando ya no quede más. Revisa el total y confirma con **Sí, terminado**.
+
+![Anotar lo contado de un producto](img/guia/12-conteo-contar.webp)
+
+- **Varias personas** pueden contar a la vez, incluso el mismo producto. Si alguien anota algo mientras confirmas, el sistema te pide revisar el total de nuevo.
+- **Si aparece más después de terminar**, abre el producto y pulsa **Encontré más**. Anota solo lo que no se había contado.
+- **Si no se lee la fecha de caducidad**, no inventes una: aparta el producto y avisa al administrador.
+- **Si llega mercancía de un producto sin contar**, Recibir te detiene. Deja aparte lo que llegó y elige **Contarlo primero**, o **No hay nada más en la bodega** si no quedaba nada. Después regístralo en Recibir. Así no se suma dos veces.
 
 ## Recibir mercancía
 
@@ -173,13 +194,14 @@ En **Usuarios** puedes crear cuentas y editarlas:
 
 ## Configuración
 
+- **Conteo de la bodega:** **Empezar conteo** añade «Conteo» al menú; **Cerrar conteo** lo quita y todo vuelve a funcionar como siempre. No se puede cerrar mientras haya productos a medias: se muestran cuáles son.
 - **Periodo de alerta de caducidad:** cuántos días antes de vencer un lote pasa a «Próximo a caducar» (de 1 a 365; por defecto 30).
 - **Copias de seguridad:** solo informa; se hacen dos veces al día.
 - **Imágenes de productos:** muestra si el servidor está listo para guardarlas.
 
 ## Carga inicial de existencias
 
-Para registrar de una vez las existencias contadas al empezar. Los productos y presentaciones deben existir antes en el catálogo.
+Para registrar de una vez, desde un archivo, las existencias contadas al empezar. Si prefieres contar por partes con la tablet, usa **Conteo**; no uses los dos con el mismo producto, porque se sumaría dos veces. Los productos y presentaciones deben existir antes en el catálogo.
 
 ![Pantalla de carga inicial](img/guia/09-carga-inicial.webp)
 

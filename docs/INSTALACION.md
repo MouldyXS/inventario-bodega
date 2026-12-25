@@ -112,7 +112,7 @@ Se puede volver a ejecutar sin riesgo: lo que ya está hecho se salta y los dato
 1. **Reinicio de prueba.** Reinicia la PC y, sin iniciar sesión en Windows, entra desde la tablet: Apache, MySQL y Tailscale deben arrancar solos.
 2. **Tablet.** Instala Tailscale en la tablet con la misma cuenta y abre la dirección que mostró el instalador (`https://…ts.net`). Entra siempre por esa dirección, también desde la propia PC.
 3. **Probar una copia.** Una copia que no se ha probado no cuenta: sigue «Probar una copia» en `RESTAURACION.md`.
-4. **Catálogo y existencias.** Desde la aplicación, como administrador: usuarios, categorías y productos, y después la carga inicial (`OPERACION.md`, «Carga inicial de existencias»). El uso diario está en `GUIA_DE_USO.md`.
+4. **Catálogo y existencias.** Desde la aplicación, como administrador: usuarios, categorías y productos, y después el inventario inicial (`OPERACION.md`, «Conteo de la bodega desde la tablet» o «Carga inicial de existencias con un archivo»). El uso diario está en `GUIA_DE_USO.md`.
 5. **Opcional.** Para pausar Windows Update: `scripts\pausar-windows-update.ps1` (`OPERACION.md`). Para usar la PC unas horas sin el programa: `scripts\pausar-programa.ps1`.
 
 ## Actualizar una instalación hecha así

@@ -77,6 +77,11 @@ Después de cambiar `.env` o algo en `config/`, conviene ejecutar `php artisan c
   - clasificación de los errores 1062 según el índice que los provoca (`esIndice()`; por eso los índices únicos tienen nombre explícito en las migraciones).
 - `CatalogoService` bloquea con `FOR UPDATE` el producto o la presentación cuando aplica reglas que dependen del historial (Casos 19 y 20). Así no se cruza con la lectura compartida de las entradas.
 - `App\Services\ExistenciasService` concentra las consultas de existencias y la clasificación de caducidad (`estado()`, `diasRestantes()`, `consultaCaducidad()`, `resumenCaducidad()`, con el enum `EstadoCaducidad`). "Hoy" viene de `hoy()` (PHP, `America/Guayaquil`) y se pasa como parámetro a SQL; nunca `CURDATE()`.
+- **Conteo de la bodega** (`App\Services\ConteoService`, tablas `conteos` y `conteo_anotaciones`, pantallas `/conteo`): solo existe con el modo conteo (`ConfiguracionService::modoConteo()`, clave `modo_conteo`). Con el modo apagado nada cambia y ninguna otra pantalla consulta esas tablas.
+  - Lo anotado no es existencia; terminar llama una vez a `InventarioService::registrarEntrada` con motivo `carga_inicial`. `ConteoService` nunca escribe movimientos por su cuenta.
+  - Toda operación empieza con `FOR UPDATE` sobre el producto; `conteos_abierto_unique` garantiza un conteo abierto por producto.
+  - «A medias» = conteo abierto con anotaciones. «Contado» = un conteo terminado o algún movimiento.
+  - Recibir se detiene con `detieneRecepcion()`. Si añades otra forma de registrar entradas, tenlo en cuenta.
 - El periodo de alerta (RF-08) se lee siempre con `ConfiguracionService::diasAlertaCaducidad()`; no se fija en el código.
 - §5.7 dice qué garantiza la base de datos y qué garantiza el servicio. Hay que respetar esa división.
 

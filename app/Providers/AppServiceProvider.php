@@ -46,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
             if (Auth::check()) {
                 $resumen = app(ExistenciasService::class)->resumenCaducidad(app(ConfiguracionService::class)->diasAlertaCaducidad());
                 $vista->with('alertasCaducidad', $resumen['vencidos'] + $resumen['proximos']);
+                // El menú muestra Conteo solo mientras está en marcha.
+                $vista->with('modoConteo', app(ConfiguracionService::class)->modoConteo());
             }
         });
     }

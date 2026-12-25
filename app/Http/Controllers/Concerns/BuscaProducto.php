@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\CodigoBarras;
 use App\Models\Producto;
+use App\Services\ConteoService;
 use App\Services\ExistenciasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,11 @@ trait BuscaProducto
         }
 
         // Retirar muestra además la existencia de cada producto (solo informativa).
-        $consulta = fn () => ($conExistencias ? app(ExistenciasService::class)->consultaProductos() : Producto::query())
+        // Con el conteo en marcha, ambas señalan lo que falta contar.
+        $conteo = app(ConteoService::class);
+        $modoConteo = $conteo->activo();
+        $base = fn () => $conExistencias ? app(ExistenciasService::class)->consultaProductos() : Producto::query();
+        $consulta = fn () => ($modoConteo ? $conteo->conEstado($base()) : $base())
             ->where('productos.activo', true)
             ->with($conExistencias ? ['categoria', 'presentacionBase'] : ['categoria'])
             ->orderBy('productos.nombre');

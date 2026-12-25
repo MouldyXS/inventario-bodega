@@ -20,17 +20,25 @@
         </div>
     </div>
 
+    @if ($faltaContar)
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+            @include('compartido.estado', ['tipo' => $faltaContar->value])
+            <span>Todavía no hay existencias registradas: falta terminar de contarlo.</span>
+            <a href="{{ route('conteo.show', $producto) }}" class="alert-link">Ir al conteo</a>
+        </div>
+    @endif
+
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="card card-body indicador">
                 <div class="small text-body-secondary">Disponible</div>
-                <div class="fs-4 fw-semibold">{{ $existenciaDisponible }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
+                <div class="fs-4 fw-semibold">{{ $faltaContar ? '—' : $existenciaDisponible }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card card-body">
                 <div class="small text-body-secondary">Física (incluye vencidos)</div>
-                <div class="fs-4 fw-semibold">{{ $existenciaFisica }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
+                <div class="fs-4 fw-semibold">{{ $faltaContar ? '—' : $existenciaFisica }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
             </div>
         </div>
     </div>
