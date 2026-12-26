@@ -22,6 +22,7 @@
 
     if (auth()->user()->can('administrar')) {
         $secciones['Administración'] = [
+            ['imagenes.index', 'Imágenes', 'imagenes', ['imagenes.*']],
             ['carga-inicial.create', 'Carga inicial', 'carga', ['carga-inicial.*']],
             ['usuarios.index', 'Usuarios', 'usuarios', ['usuarios.*']],
             ['configuracion.edit', 'Configuración', 'configuracion', ['configuracion.*']],

@@ -487,3 +487,196 @@ document.querySelectorAll('[data-filtro-dinamico]').forEach((formulario) => {
         cargar(window.location.pathname + window.location.search, null);
     });
 });
+
+// Apartado Imágenes: la foto llega pegada (Ctrl+V o botón «Pegar»), arrastrada o de un archivo, y se pone en
+// el mismo <input type="file"> del formulario. Sin este script quedan la búsqueda y el campo de archivo.
+document.querySelectorAll('[data-imagenes]').forEach((panel) => {
+    const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
+    const LADO_MAXIMO = 1600; // el servidor guarda 1000 px; más solo hace lenta la subida
+    const PESO_MAXIMO = 4 * 1024 * 1024;
+    const LADO_BORROSO = 300;
+    const formulario = panel.querySelector('[data-imagenes-form]');
+    const campo = formulario.querySelector('input[type="file"]');
+    const zona = panel.querySelector('[data-zona]');
+    const vista = panel.querySelector('[data-vista]');
+    const vacia = panel.querySelector('[data-vacia]');
+    const aviso = panel.querySelector('[data-aviso]');
+    const guardar = panel.querySelector('[data-guardar]');
+    const quitar = panel.querySelector('[data-quitar]');
+    const pegar = panel.querySelector('[data-pegar]');
+    let turno = 0;
+
+    const avisar = (texto) => {
+        aviso.textContent = texto;
+        aviso.hidden = texto === '';
+        panel.querySelector('[data-error]')?.remove();
+    };
+
+    const limpiar = () => {
+        turno++;
+        campo.value = '';
+        URL.revokeObjectURL(vista.src);
+        vista.removeAttribute('src');
+        vista.hidden = true;
+        vacia.hidden = false;
+        quitar.hidden = true;
+        guardar.disabled = true;
+        zona.classList.remove('imagenes__zona--lista');
+        avisar('');
+    };
+
+    const cargar = (archivo) => new Promise((resolver, rechazar) => {
+        const imagen = new Image();
+
+        imagen.onload = () => resolver(imagen);
+        imagen.onerror = rechazar;
+        imagen.src = URL.createObjectURL(archivo);
+    });
+
+    // Lo copiado del navegador llega siempre como PNG y puede pesar decenas de MB: se reduce antes de subirlo.
+    const preparar = async (archivo, imagen) => {
+        const lado = Math.max(imagen.naturalWidth, imagen.naturalHeight);
+
+        if (TIPOS.includes(archivo.type) && lado <= LADO_MAXIMO && archivo.size <= PESO_MAXIMO) {
+            // Del botón «Pegar» llega un Blob sin nombre, y el campo solo admite archivos.
+            return archivo instanceof File ? archivo : new File([archivo], `foto.${archivo.type.split('/')[1]}`, { type: archivo.type });
+        }
+
+        const escala = Math.min(1, LADO_MAXIMO / lado);
+        const lienzo = document.createElement('canvas');
+
+        lienzo.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+        lienzo.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+        lienzo.getContext('2d').drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+
+        const datos = await new Promise((resolver) => lienzo.toBlob(resolver, 'image/webp', 0.92));
+
+        if (!datos) {
+            throw new Error('No se pudo convertir');
+        }
+
+        return new File([datos], `foto.${datos.type.split('/')[1]}`, { type: datos.type });
+    };
+
+    const poner = async (archivo) => {
+        limpiar();
+
+        const actual = turno;
+
+        try {
+            const imagen = await cargar(archivo);
+            const lado = Math.max(imagen.naturalWidth, imagen.naturalHeight);
+
+            if (lado === 0) {
+                throw new Error('Sin tamaño');
+            }
+
+            const lista = await preparar(archivo, imagen);
+
+            // Mientras se preparaba esta foto llegó otra.
+            if (actual !== turno) {
+                URL.revokeObjectURL(imagen.src);
+
+                return;
+            }
+
+            const transferencia = new DataTransfer();
+
+            transferencia.items.add(lista);
+            campo.files = transferencia.files;
+            vista.src = imagen.src;
+            vista.hidden = false;
+            vacia.hidden = true;
+            quitar.hidden = false;
+            guardar.disabled = false;
+            zona.classList.add('imagenes__zona--lista');
+            avisar(lado < LADO_BORROSO
+                ? `La foto es pequeña (${lado} px) y se verá borrosa. Ábrela en grande antes de copiarla, o guárdala así.`
+                : '');
+            guardar.focus();
+        } catch {
+            if (actual === turno) {
+                limpiar();
+                avisar('No se pudo leer esa foto. Prueba con otra en JPEG, PNG o WebP.');
+            }
+        }
+    };
+
+    const NO_ES_FOTO = 'Lo que copiaste no es una foto. Haz clic derecho sobre la foto y elige «Copiar imagen».';
+    const primeraFoto = (archivos) => [...archivos].find((archivo) => archivo.type.startsWith('image/'));
+
+    panel.querySelectorAll('[data-con-script]').forEach((elemento) => elemento.removeAttribute('hidden'));
+    campo.classList.replace('form-control', 'visually-hidden');
+    guardar.disabled = true;
+
+    campo.addEventListener('change', () => {
+        if (campo.files[0]) {
+            poner(campo.files[0]);
+        }
+    });
+
+    quitar.addEventListener('click', () => {
+        limpiar();
+        panel.querySelector('#busqueda').focus();
+    });
+
+    document.addEventListener('paste', (evento) => {
+        const foto = primeraFoto(evento.clipboardData?.files ?? []);
+
+        if (foto) {
+            evento.preventDefault();
+            poner(foto);
+        } else if (!evento.target.closest?.('input, textarea')) {
+            avisar(NO_ES_FOTO);
+        }
+    });
+
+    // Sin teclado (tablet): el navegador pide permiso para leer lo copiado.
+    if (navigator.clipboard?.read) {
+        pegar.hidden = false;
+        pegar.addEventListener('click', async () => {
+            try {
+                for (const elemento of await navigator.clipboard.read()) {
+                    const tipo = elemento.types.find((candidato) => candidato.startsWith('image/'));
+
+                    if (tipo) {
+                        await poner(await elemento.getType(tipo));
+
+                        return;
+                    }
+                }
+
+                avisar(NO_ES_FOTO);
+            } catch {
+                avisar('El navegador no dejó leer lo copiado. Permítelo cuando pregunte, usa Ctrl+V o elige un archivo.');
+            }
+        });
+    }
+
+    // Soltar fuera de la zona no debe abrir el archivo y perder la página.
+    document.addEventListener('dragover', (evento) => {
+        evento.preventDefault();
+        zona.classList.toggle('imagenes__zona--encima', zona.contains(evento.target));
+    });
+    document.addEventListener('drop', (evento) => {
+        evento.preventDefault();
+        zona.classList.remove('imagenes__zona--encima');
+
+        const foto = primeraFoto(evento.dataTransfer?.files ?? []);
+
+        if (foto) {
+            poner(foto);
+        } else {
+            avisar('Lo que soltaste no es un archivo de foto. Cópiala y pégala aquí.');
+        }
+    });
+
+    // La lista puede ser larga: deja a la vista el producto actual sin mover la página.
+    const actual = document.querySelector('.imagenes__item[aria-current]');
+    const lista = actual?.closest('ul');
+
+    if (lista) {
+        lista.scrollTop = actual.offsetTop - lista.offsetTop - 80;
+        lista.scrollLeft = actual.offsetLeft - lista.offsetLeft - 16;
+    }
+});

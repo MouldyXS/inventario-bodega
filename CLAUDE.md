@@ -51,6 +51,8 @@ Servidor temporal con la base de pruebas y las extensiones (desde `public/`, por
 cd public && APP_ENV=testing php -d extension=gd -d extension=exif -d upload_max_filesize=10M -d post_max_size=12M -S 127.0.0.1:8099 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 ```
 
+**Ojo:** ese servidor usa la base de pruebas pero la carpeta `storage` real (con `php -S` no hace efecto `LARAVEL_STORAGE_PATH`): las fotos que se suban al probar quedan en `storage/app/private/productos` y hay que borrarlas al terminar.
+
 Después de cambiar `.env` o algo en `config/`, conviene ejecutar `php artisan config:clear`.
 
 ## Pruebas
@@ -77,6 +79,7 @@ Después de cambiar `.env` o algo en `config/`, conviene ejecutar `php artisan c
   - clasificación de los errores 1062 según el índice que los provoca (`esIndice()`; por eso los índices únicos tienen nombre explícito en las migraciones).
 - `CatalogoService` bloquea con `FOR UPDATE` el producto o la presentación cuando aplica reglas que dependen del historial (Casos 19 y 20). Así no se cruza con la lectura compartida de las entradas.
 - `App\Services\ExistenciasService` concentra las consultas de existencias y la clasificación de caducidad (`estado()`, `diasRestantes()`, `consultaCaducidad()`, `resumenCaducidad()`, con el enum `EstadoCaducidad`). "Hoy" viene de `hoy()` (PHP, `America/Guayaquil`) y se pasa como parámetro a SQL; nunca `CURDATE()`.
+- **Imágenes** (`/imagenes`, `ImagenesController`, §9.12): cola de productos sin foto. La búsqueda es un formulario GET a Google en otra pestaña (sin referencia, `Referrer-Policy: same-origin`); el servidor nunca descarga imágenes. `data-imagenes` en `app.js` pone lo pegado en el `<input type="file">` y lo reduce a 1600 px; guarda `CatalogoService::cambiarImagen`.
 - **Conteo de la bodega** (`App\Services\ConteoService`, tablas `conteos` y `conteo_anotaciones`, pantallas `/conteo`): solo existe con el modo conteo (`ConfiguracionService::modoConteo()`, clave `modo_conteo`). Con el modo apagado nada cambia y ninguna otra pantalla consulta esas tablas.
   - Lo anotado no es existencia; terminar llama una vez a `InventarioService::registrarEntrada` con motivo `carga_inicial`. `ConteoService` nunca escribe movimientos por su cuenta.
   - Toda operación empieza con `FOR UPDATE` sobre el producto; `conteos_abierto_unique` garantiza un conteo abierto por producto.

@@ -157,6 +157,19 @@ Los productos y presentaciones dejan de usarse **desactivándolos**, no borránd
 
 Solo el administrador puede cambiarla; todos la ven.
 
+### Poner fotos buscándolas en la web
+
+El apartado **Imágenes** (menú, **Administración**) muestra los productos activos sin foto, uno tras otro. Es más cómodo en la PC.
+
+1. Pulsa **Buscar en Google**. Se abre otra pestaña con fotos del producto. Si no salen bien, cambia el texto y busca otra vez; el nombre del producto no cambia.
+2. Haz clic en una foto para verla grande. Luego, clic derecho sobre ella y **Copiar imagen**.
+3. Vuelve a la pestaña del inventario y pulsa **Ctrl+V** (o **Pegar**). También puedes arrastrar o elegir un archivo.
+4. Si la foto es la correcta, pulsa **Guardar y seguir**: pasa al siguiente producto.
+
+**Saltar** deja el producto para después. **Deshacer** quita la foto que acabas de guardar. Las fotos de internet suelen tener dueño: úsalas solo dentro del sistema.
+
+### Cambiarla o quitarla
+
 1. Abre la ficha del producto (**Productos**).
 2. En **Imagen del producto**, pulsa **Subir imagen** (o **Cambiar imagen**) y elige un archivo JPEG, PNG o WebP de hasta 8 MB.
 3. **Quitar imagen** la retira.
@@ -231,5 +244,6 @@ Si el archivo tiene errores, se listan y no se guarda nada; corrige y vuelve a s
 | «El correo o la contraseña no son correctos» | Revisa mayúsculas con el botón **Mostrar**. Si no la recuerdas, pide al administrador que te cree una nueva. |
 | Me sacó del sistema | La sesión caduca tras 2 horas sin actividad; vuelve a entrar. Nada de lo ya guardado se pierde. |
 | No puedo retirar tanto como quiero | Solo hay en el lote lo que muestra la columna **Existencias**. |
+| Dice que lo copiado no es una foto | Copiaste un enlace. Haz clic derecho sobre la foto y elige **Copiar imagen**. |
 | Una foto no se sube | Usa JPEG, PNG o WebP de hasta 8 MB; si es muy grande en píxeles, reduce su tamaño. |
 | No veo un botón | Tu cuenta no tiene ese permiso; consulta la tabla de arriba. |

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaImagen;
 use App\Models\Producto;
 use App\Services\CatalogoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rules\File;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ProductoImagenController extends Controller
 {
+    use ValidaImagen;
+
     /**
      * La URL lleva la versión: al cambiar la imagen cambia la URL, así que cada
      * versión se puede guardar en caché sin caducar. Una versión que ya no es la
@@ -36,17 +38,7 @@ class ProductoImagenController extends Controller
 
     public function update(Request $request, Producto $producto, CatalogoService $catalogo): RedirectResponse
     {
-        $request->validate([
-            'imagen' => ['required', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(CatalogoService::IMAGEN_MAX_KB)],
-        ], [
-            'imagen.required' => 'Elige una imagen.',
-            'imagen.uploaded' => 'La imagen no llegó al servidor: puede superar el tamaño que admite (ver Configuración).',
-            'imagen.max' => 'La imagen no puede superar 8 MB.',
-            'imagen.image' => 'El archivo debe ser una imagen JPEG, PNG o WebP.',
-            'imagen.mimes' => 'El archivo debe ser una imagen JPEG, PNG o WebP.',
-        ]);
-
-        $catalogo->cambiarImagen($request->user(), $producto, $request->file('imagen'));
+        $catalogo->cambiarImagen($request->user(), $producto, $this->imagenValidada($request));
 
         return redirect()->route('productos.show', $producto)->with('status', 'Imagen guardada.');
     }

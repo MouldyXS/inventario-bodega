@@ -11,6 +11,7 @@ use App\Http\Controllers\ConteoController;
 use App\Http\Controllers\ConversionController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\HistorialController;
+use App\Http\Controllers\ImagenesController;
 use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MovimientoController;
@@ -94,6 +95,11 @@ Route::middleware('auth')->group(function () {
         // Imagen principal del producto: cargar, sustituir y quitar solo el administrador.
         Route::put('/productos/{producto}/imagen', [ProductoImagenController::class, 'update'])->name('productos.imagen.update');
         Route::delete('/productos/{producto}/imagen', [ProductoImagenController::class, 'destroy'])->name('productos.imagen.destroy');
+
+        // Apartado Imágenes (§9.12): productos sin foto, uno tras otro.
+        Route::get('/imagenes', [ImagenesController::class, 'index'])->name('imagenes.index');
+        Route::put('/imagenes/{producto}', [ImagenesController::class, 'store'])->name('imagenes.store');
+        Route::delete('/imagenes/{producto}', [ImagenesController::class, 'destroy'])->name('imagenes.destroy');
 
         Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
         Route::get('/usuarios/crear', [UsuarioController::class, 'create'])->name('usuarios.create');
