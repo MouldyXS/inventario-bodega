@@ -8,7 +8,7 @@ Esta guía explica, paso a paso, cómo se trabaja con el sistema en el día a d�
 
 - **Entrar:** abre la dirección del sistema, escribe tu correo y tu contraseña y pulsa el botón de entrar. Si escribes mal la contraseña verás «El correo o la contraseña no son correctos». El botón **Mostrar** deja ver lo que escribes.
 - **Salir:** **Cerrar sesión**, al final del menú. Hazlo siempre en una tablet compartida.
-- **El menú:** en el computador está a la izquierda; en la tablet y el teléfono, abajo, con un botón **Más** que abre el resto. Las secciones son **Operar** (Recibir, Retirar), **Consultar** (Inventario, Caducidad, Historial), **Catálogo** (Productos, Categorías) y, solo para el administrador, **Administración** (Carga inicial, Usuarios, Configuración). Mientras se cuenta la bodega aparece además **Conteo**.
+- **El menú:** en el computador está a la izquierda; en la tablet y el teléfono, abajo, con un botón **Más** que abre el resto. Las secciones son **Operar** (Recibir, Retirar), **Consultar** (Inventario, Caducidad, Historial), **Catálogo** (Productos, Categorías) y, solo para el administrador, **Administración** (Imágenes, Carga inicial, Usuarios, Configuración). Mientras se cuenta la bodega aparece además **Conteo**.
 - **Tema:** el botón **Tema** alterna entre automático (sigue a la tablet), claro y oscuro. En el computador, el botón junto al nombre contrae el menú a solo iconos.
 - **Cantidades:** los botones **−** y **+** suben o bajan la cantidad de uno en uno; también puedes escribirla.
 - **Nada se borra:** cada entrada, salida, conversión o ajuste queda en el historial con quién lo hizo y cuándo. Si algo se registró mal, no se borra: se **revierte** (ver más abajo).
