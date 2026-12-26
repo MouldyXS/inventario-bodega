@@ -21,6 +21,9 @@
       -ConservarTailscale  no detiene Tailscale (útil si lo usas para otras cosas; la tablet seguirá sin acceso).
       -SoloComprobar       muestra el estado sin cambiar nada (no hace falta ser administrador).
 
+    Termina con código 0 si todo fue bien, 2 si hay una copia de seguridad en curso y 1 en cualquier otro error
+    (los usa la ventana scripts\control\control.ps1).
+
     Compatible con Windows PowerShell 5.1.
 #>
 [CmdletBinding()]
@@ -81,7 +84,7 @@ if ($Reanudar) {
 $copia = Get-ScheduledTask -TaskName 'InventarioRespaldo' -ErrorAction SilentlyContinue
 if ($copia -and $copia.State -eq 'Running') {
     Write-Host 'Hay una copia de seguridad en curso. Espera a que termine y vuelve a ejecutar este script.' -ForegroundColor Red
-    exit 1
+    exit 2
 }
 
 foreach ($nombre in $servicios) {

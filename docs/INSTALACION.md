@@ -113,7 +113,7 @@ Se puede volver a ejecutar sin riesgo: lo que ya está hecho se salta y los dato
 2. **Tablet.** Instala Tailscale en la tablet con la misma cuenta y abre la dirección que mostró el instalador (`https://…ts.net`). Entra siempre por esa dirección, también desde la propia PC.
 3. **Probar una copia.** Una copia que no se ha probado no cuenta: sigue «Probar una copia» en `RESTAURACION.md`.
 4. **Catálogo y existencias.** Desde la aplicación, como administrador: usuarios, categorías y productos, y después el inventario inicial (`OPERACION.md`, «Conteo de la bodega desde la tablet» o «Carga inicial de existencias con un archivo»). El uso diario está en `GUIA_DE_USO.md`.
-5. **Opcional.** Para pausar Windows Update: `scripts\pausar-windows-update.ps1` (`OPERACION.md`). Para usar la PC unas horas sin el programa: `scripts\pausar-programa.ps1`.
+5. **Opcional.** Para pausar Windows Update: `scripts\pausar-windows-update.ps1` (`OPERACION.md`). Para encender y apagar el programa desde un icono junto al reloj: `scripts\instalar-control.ps1`, sin administrador (`OPERACION.md`, «Mantenimiento»).
 
 ## Actualizar una instalación hecha así
 
