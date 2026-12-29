@@ -24,3 +24,5 @@ Homestead.yaml
 Thumbs.db
 .env.testing
 /docs/GUIA_DE_USO.pdf
+/scripts/control/Inventario.exe
+/scripts/control/Inventario.exe.nuevo

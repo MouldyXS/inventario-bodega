@@ -49,8 +49,9 @@ Add-Type -Namespace Inventario -Name Barra -MemberDefinition '[DllImport("shell3
 
 # --- Lectura del estado en segundo plano, para que la ventana no se congele ----------------------------------------
 $datos = [hashtable]::Synchronized(@{
-    db = $false; app = $false; tablet = ''; lectura = 0; error = ''
+    db = $false; app = $false; tablet = ''; copia = ''; lectura = 0; error = ''
     rapido = $true; seguir = $true; simulacion = $Simulacion; tailscale = $tailscale
+    estadoCopia = Join-Path $raiz 'storage\app\respaldo-estado.json'
 })
 $lector = [PowerShell]::Create()
 [void]$lector.AddScript({
@@ -59,7 +60,7 @@ $lector = [PowerShell]::Create()
         try {
             if ($datos.simulacion) {
                 $s = Get-Content -LiteralPath $datos.simulacion -Raw | ConvertFrom-Json
-                $db = [bool]$s.db; $app = [bool]$s.app; $tablet = [string]$s.tablet
+                $db = [bool]$s.db; $app = [bool]$s.app; $tablet = [string]$s.tablet; $copia = [string]$s.copia
             } else {
                 $db = (Get-Service -Name 'MySQL84' -ErrorAction SilentlyContinue).Status -eq 'Running'
                 $app = $false
@@ -74,8 +75,11 @@ $lector = [PowerShell]::Create()
                     $texto = (& $datos.tailscale status --json --peers=false 2>$null) -join "`n"
                     if ($texto) { $tablet = [string]($texto | ConvertFrom-Json).BackendState }
                 }
+                # Fecha de la última copia correcta; la escribe respaldo.ps1.
+                $copia = ''
+                if (Test-Path -LiteralPath $datos.estadoCopia) { $copia = [string](Get-Content -LiteralPath $datos.estadoCopia -Raw | ConvertFrom-Json).ultimo_ok }
             }
-            $datos.db = $db; $datos.app = $app; $datos.tablet = $tablet; $datos.error = ''
+            $datos.db = $db; $datos.app = $app; $datos.tablet = $tablet; $datos.copia = $copia; $datos.error = ''
             $datos.lectura++
         } catch { $datos.error = $_.Exception.Message }
         # Escondida y en reposo basta con mirar cada 10 segundos.
@@ -100,7 +104,7 @@ $c = if ($oscuro) {
 
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Inventario" Width="410" Height="478" ResizeMode="CanMinimize" ShowInTaskbar="False" WindowStartupLocation="Manual"
+        Title="Inventario" Width="410" Height="540" ResizeMode="CanMinimize" ShowInTaskbar="False" WindowStartupLocation="Manual"
         Background="$($c.fondo)" Foreground="$($c.tinta)" FontFamily="Segoe UI" FontSize="15" UseLayoutRounding="True">
   <Window.Resources>
     <Style TargetType="Button">
@@ -130,6 +134,7 @@ $c = if ($oscuro) {
       <Border BorderBrush="$($c.linea)" BorderThickness="0,1"><DockPanel Margin="2,10"><TextBlock x:Name="v_db" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="Datos"/></DockPanel></Border>
       <Border BorderBrush="$($c.linea)" BorderThickness="0,0,0,1"><DockPanel Margin="2,10"><TextBlock x:Name="v_app" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="Programa"/></DockPanel></Border>
       <Border BorderBrush="$($c.linea)" BorderThickness="0,0,0,1"><DockPanel Margin="2,10"><TextBlock x:Name="v_tab" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="Tablet"/></DockPanel></Border>
+      <Border BorderBrush="$($c.linea)" BorderThickness="0,0,0,1"><DockPanel Margin="2,10"><TextBlock x:Name="v_copia" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="Última copia"/></DockPanel></Border>
       <Grid Margin="0,14,0,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
         <Button x:Name="encender" Content="Encender todo"/><Button x:Name="apagar" Grid.Column="2" Content="Apagar todo"/></Grid>
       <Button x:Name="abrir" Content="Abrir el inventario"/>
@@ -141,7 +146,7 @@ $c = if ($oscuro) {
 "@
 $w = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $xaml))
 $ui = @{}
-foreach ($n in 'luz', 'signo', 'titulo', 'detalle', 'v_db', 'v_app', 'v_tab', 'encender', 'apagar', 'abrir', 'salir', 'mensaje') { $ui[$n] = $w.FindName($n) }
+foreach ($n in 'luz', 'signo', 'titulo', 'detalle', 'v_db', 'v_app', 'v_tab', 'v_copia', 'encender', 'apagar', 'abrir', 'salir', 'mensaje') { $ui[$n] = $w.FindName($n) }
 $zona = [Windows.SystemParameters]::WorkArea
 $w.Left = $zona.Right - $w.Width - 12
 $w.Top = $zona.Bottom - $w.Height - 12
@@ -179,7 +184,7 @@ $bandeja = New-Object Windows.Forms.NotifyIcon
 
 # --- Operaciones ---------------------------------------------------------------------------------------------------
 # fase: '' (reposo), 'servicios' (espera a pausar-programa.ps1), 'tablet' (espera la conexión), 'fin' (última lectura).
-$op = @{ fase = ''; accion = ''; proceso = $null; desde = 0; limite = [datetime]::MinValue; intentado = $false; mensaje = '' }
+$op = @{ fase = ''; accion = ''; proceso = $null; desde = 0; limite = [datetime]::MinValue; intentado = $false; mensaje = ''; inicio = ''; copiaFallida = $false; sinCopia = $false }
 $salida = @{ cerrar = $false }
 
 function Iniciar-Proceso([string]$programa, [string]$argumentos, [switch]$Administrador) {
@@ -191,9 +196,9 @@ function Iniciar-Proceso([string]$programa, [string]$argumentos, [switch]$Admini
 
 function Iniciar-Servicios([string]$accion) {
     if ($Simulacion) {
-        return Iniciar-Proceso $powershell ('-NoProfile -ExecutionPolicy Bypass -File "{0}" {1}' -f "$Simulacion.ps1", $accion)
+        return Iniciar-Proceso $powershell ('-NoProfile -ExecutionPolicy Bypass -File "{0}" {1}' -f "$Simulacion.ps1", $(if ($op.sinCopia) { 'apagar-sin-copia' } else { $accion }))
     }
-    $extra = if ($accion -eq 'encender') { ' -Reanudar' } else { '' }
+    $extra = if ($accion -eq 'encender') { ' -Reanudar' } elseif ($op.sinCopia) { ' -SinCopia' } else { '' }
     Iniciar-Proceso $powershell ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"{1}' -f $scriptServicios, $extra) -Administrador
 }
 
@@ -208,9 +213,11 @@ function Pasar-A([string]$fase, [int]$segundos, [string]$mensaje) {
     $op.mensaje = $mensaje
 }
 
-function Empezar([string]$accion) {
+function Obtener-Firma { "$($datos.db)|$($datos.app)|$($datos.tablet)" }
+
+function Empezar([string]$accion, [switch]$SinCopia) {
     if ($op.fase) { return }
-    $op.accion = $accion
+    $op.accion = $accion; $op.sinCopia = [bool]$SinCopia; $op.copiaFallida = $false; $op.inicio = Obtener-Firma
     $datos.rapido = $true
     # Si solo falta la tablet, no hace falta permiso de administrador.
     if ($accion -eq 'encender' -and $datos.db -and $datos.app -and $datos.tablet -ne 'Apagado') {
@@ -220,7 +227,7 @@ function Empezar([string]$accion) {
     }
     try {
         $proceso = Iniciar-Servicios $accion
-        Pasar-A 'servicios' 300 ''
+        Pasar-A 'servicios' 600 ''
         $op.proceso = $proceso
     } catch {
         $causa = $_.Exception; while ($causa.InnerException) { $causa = $causa.InnerException }
@@ -243,8 +250,13 @@ function Avanzar {
         }
         $codigo = $op.proceso.ExitCode
         if ($codigo -eq 2) { Pasar-A 'fin' 15 'Hay una copia de seguridad en curso. Espera a que termine para apagar.' }
+        elseif ($codigo -eq 3) {
+            Pasar-A 'fin' 15 'No se pudo guardar la copia de seguridad, así que no se apagó nada. Reinténtalo, o pulsa «Apagar igual» para apagar sin copia.'
+            $op.copiaFallida = $true
+        }
         elseif ($codigo -ne 0) { Pasar-A 'fin' 15 "No se pudo $($op.accion) todo. Vuelve a intentarlo; si sigue igual, reinicia la PC." }
         elseif ($op.accion -eq 'encender') { Pasar-A 'tablet' 45 '' }
+        elseif ($op.sinCopia) { Pasar-A 'fin' 15 'Apagado sin copia nueva. Nada se borró; vuelve solo al reiniciar la PC.' }
         else { Pasar-A 'fin' 15 'Listo. Nada se borró; vuelve solo al reiniciar la PC.' }
         return
     }
@@ -261,22 +273,34 @@ function Avanzar {
         return
     }
     $op.fase = ''
-    $vista.estado = "$($datos.db)|$($datos.app)|$($datos.tablet)"
+    $vista.estado = Obtener-Firma
+}
+
+# «hoy 13:00», «ayer 23:30» o «26 dic. 13:00», y si hay que preocuparse (el mismo límite que Configuración: 36 horas).
+function Leer-Copia {
+    if (-not $datos.copia) { return 'Ninguna', $true }
+    $fecha = [datetime]$datos.copia
+    $dia = if ($fecha.Date -eq (Get-Date).Date) { 'hoy' } elseif ($fecha.Date -eq (Get-Date).Date.AddDays(-1)) { 'ayer' } else { $fecha.ToString('d MMM', [Globalization.CultureInfo]'es-EC') }
+    "$dia $($fecha.ToString('HH:mm'))", ($fecha -lt (Get-Date).AddHours(-36))
 }
 
 $vista = @{ firma = ''; estado = '' }
 function Actualizar {
     $db = $datos.db; $app = $datos.app; $tab = $datos.tablet -eq 'Running'
     # El resultado de la última operación deja de valer si después algo cambió por su cuenta.
-    if (-not $op.fase -and $vista.estado -and $vista.estado -ne "$db|$app|$($datos.tablet)") { $vista.estado = ''; $op.mensaje = '' }
-    $firma = "$db|$app|$($datos.tablet)|$($op.fase)|$($op.accion)|$($op.mensaje)|$($datos.lectura -gt 0)"
+    if (-not $op.fase -and $vista.estado -and $vista.estado -ne (Obtener-Firma)) { $vista.estado = ''; $op.mensaje = ''; $op.copiaFallida = $false }
+    $copia, $copiaVieja = Leer-Copia
+    $firma = "$copia|$copiaVieja|$($op.copiaFallida)|$db|$app|$($datos.tablet)|$($op.fase)|$($op.accion)|$($op.mensaje)|$($datos.lectura -gt 0)"
     if ($firma -eq $vista.firma) { return }
     $vista.firma = $firma
 
     $nada = -not ($db -or $app -or $datos.tablet -ne 'Apagado')
     $todo = $db -and $app -and $tab
     $aviso = $op.mensaje
+    # El apagado guarda primero la copia: mientras nada haya cambiado, es lo que está haciendo.
+    $copiando = $op.fase -eq 'servicios' -and $op.accion -eq 'apagar' -and -not $op.sinCopia -and $db -and $op.inicio -eq (Obtener-Firma)
     if ($datos.lectura -eq 0) { $e = 'apagado', '…', 'Comprobando…', 'Espera un momento' }
+    elseif ($copiando) { $e = 'medio', '…', 'Guardando copia…', 'Cuando termine se apaga solo' }
     elseif ($op.fase) { $e = 'medio', '…', $(if ($op.accion -eq 'encender') { 'Encendiendo…' } else { 'Apagando…' }), 'Espera unos segundos' }
     elseif ($todo) { $e = 'ok', '✓', 'Encendido', 'Se puede usar aquí y en la tablet' }
     elseif ($db -and $app) {
@@ -301,7 +325,7 @@ function Actualizar {
     foreach ($fila in @(@('v_db', $db, '✓ Encendido', 'Apagado', 'Encendiendo…', 'Apagando…'), @('v_app', $app, '✓ Encendido', 'Apagado', 'Encendiendo…', 'Apagando…'), @('v_tab', $tab, '✓ Conectada', 'Desconectada', 'Conectando…', 'Desconectando…'))) {
         $control, $activo, $si, $no, $subiendo, $bajando = $fila
         $texto = if ($activo) { $si } else { $no }; $color = if ($activo) { $c.ok } else { $c.apagado }
-        if ($op.fase -in 'servicios', 'tablet') {
+        if ($op.fase -in 'servicios', 'tablet' -and -not $copiando) {
             if ($op.accion -eq 'encender' -and -not $activo) { $texto = $subiendo; $color = $c.medio }
             if ($op.accion -eq 'apagar' -and $activo) { $texto = $bajando; $color = $c.medio }
         }
@@ -309,11 +333,18 @@ function Actualizar {
         $ui[$control].Text = $texto; $ui[$control].Foreground = Obtener-Pincel $color
     }
 
+    $ui.v_copia.Text = if ($datos.lectura -eq 0) { '…' } elseif ($copiaVieja) { "! $copia" } else { $copia }
+    $ui.v_copia.Foreground = Obtener-Pincel $(if ($datos.lectura -eq 0) { $c.apagado } elseif ($copiaVieja) { $c.medio } else { $c.ok })
+
     $libre = -not $op.fase -and $datos.lectura -gt 0
-    $ui.encender.IsEnabled = $libre -and -not $todo
+    # Con la copia fallida, los dos botones de arriba pasan a ser las dos salidas posibles.
+    $fallida = $libre -and $op.copiaFallida
+    $ui.encender.Content = if ($fallida) { 'Reintentar' } else { 'Encender todo' }
+    $ui.apagar.Content = if ($fallida) { 'Apagar igual' } else { 'Apagar todo' }
+    $ui.encender.IsEnabled = $fallida -or ($libre -and -not $todo)
     $ui.apagar.IsEnabled = $libre -and -not $nada
     $ui.abrir.IsEnabled = $db -and $app -and $op.accion -ne 'apagar' -or ($libre -and $db -and $app)
-    $principal = if ($todo) { 'abrir' } else { 'encender' }
+    $principal = if ($todo -and -not $fallida) { 'abrir' } else { 'encender' }
     foreach ($b in 'encender', 'abrir') {
         $destacado = $b -eq $principal
         $ui[$b].Background = Obtener-Pincel $(if ($destacado) { $c.accion } else { $c.boton })
@@ -337,7 +368,7 @@ function Abrir-Inventario {
 }
 
 function Mostrar-Ventana {
-    $w.Show(); $w.WindowState = 'Normal'
+    $w.Show(); $w.WindowState = 'Normal'   # en este orden: solo se restaura bien ya visible
     $w.Topmost = $true; [void]$w.Activate(); $w.Topmost = $false   # Windows no siempre deja pasar al frente con Activate
 }
 
@@ -347,12 +378,19 @@ $aplicacion.ShutdownMode = 'OnExplicitShutdown'   # esconder la ventana no termi
 $aplicacion.Add_SessionEnding({ $salida.cerrar = $true })
 function Salir-DeTodo { $salida.cerrar = $true; $aplicacion.Shutdown() }
 
-$ui.encender.Add_Click({ Empezar 'encender' })
-$ui.apagar.Add_Click({ Empezar 'apagar' })
+function Esconder-Ventana {
+    $w.Hide()
+    # Al esconderla se olvida la copia fallida y vuelven los botones de siempre.
+    if (-not $op.fase -and $op.copiaFallida) { $op.copiaFallida = $false; $op.mensaje = '' }
+}
+
+$ui.encender.Add_Click({ if ($op.copiaFallida) { Empezar 'apagar' } else { Empezar 'encender' } })
+$ui.apagar.Add_Click({ if ($op.copiaFallida) { Empezar 'apagar' -SinCopia } else { Empezar 'apagar' } })
 $ui.abrir.Add_Click({ Abrir-Inventario })
 $ui.salir.Add_Click({ Salir-DeTodo })
-$w.Add_Closing({ if (-not $salida.cerrar) { $_.Cancel = $true; $w.Hide() } })
-$w.Add_StateChanged({ if ($w.WindowState -eq 'Minimized') { $w.Hide(); $w.WindowState = 'Normal' } })
+$w.Add_Closing({ if (-not $salida.cerrar) { $_.Cancel = $true; Esconder-Ventana } })
+# No se restaura aquí: WPF la daría por normal estando escondida y al volver saldría colapsada en una esquina.
+$w.Add_StateChanged({ if ($w.WindowState -eq 'Minimized') { Esconder-Ventana } })
 
 $menu = New-Object Windows.Forms.ContextMenuStrip
 [void]$menu.Items.Add('Encender o apagar', $null, { Mostrar-Ventana })

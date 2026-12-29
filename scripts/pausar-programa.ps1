@@ -14,14 +14,16 @@
     Al reiniciar el PC arrancan solos y el programa vuelve a estar disponible, sin ejecutar nada más.
     Con -Reanudar se inician sin reiniciar el PC.
 
-    Mientras está en pausa la tablet no tiene acceso y la copia nocturna (23:30) fallaría si el PC sigue
-    encendido a esa hora: reanuda antes o deja que el reinicio lo haga.
+    Antes de detener nada lanza la tarea InventarioRespaldo y espera su resultado. Si la copia falla, no detiene nada.
+    Mientras está en pausa la tablet no tiene acceso y las copias de las 13:00 y las 23:30 fallan.
 
     Opciones:
       -ConservarTailscale  no detiene Tailscale (útil si lo usas para otras cosas; la tablet seguirá sin acceso).
+      -SinCopia            detiene sin hacer antes la copia de seguridad.
       -SoloComprobar       muestra el estado sin cambiar nada (no hace falta ser administrador).
 
-    Termina con código 0 si todo fue bien, 2 si hay una copia de seguridad en curso y 1 en cualquier otro error
+    Termina con código 0 si todo fue bien, 2 si hay una copia de seguridad en curso, 3 si la copia previa falló
+    (no se detuvo nada) y 1 en cualquier otro error
     (los usa la ventana scripts\control\control.ps1).
 
     Compatible con Windows PowerShell 5.1.
@@ -30,6 +32,7 @@
 param(
     [switch]$Reanudar,
     [switch]$ConservarTailscale,
+    [switch]$SinCopia,
     [switch]$SoloComprobar
 )
 
@@ -38,6 +41,26 @@ $ErrorActionPreference = 'Stop'
 # Orden de parada: primero lo que usa la base de datos, después la base de datos y por último el acceso remoto.
 $servicios = @('Apache2.4', 'MySQL84')
 if (-not $ConservarTailscale) { $servicios += 'Tailscale' }
+
+$estadoCopia = Join-Path (Split-Path -Parent $PSScriptRoot) 'storage\app\respaldo-estado.json'
+
+# Lanza la tarea de copias y espera su resultado, que respaldo.ps1 escribe al terminar. Devuelve $false si falló.
+function Hacer-Copia([int]$Minutos = 5) {
+    if ((Get-Service -Name 'MySQL84' -ErrorAction SilentlyContinue).Status -ne 'Running') { return $true }   # nada nuevo que copiar
+    $inicio = Get-Date
+    try { Start-ScheduledTask -TaskName 'InventarioRespaldo' -ErrorAction Stop }
+    catch { Write-Host "No se pudo iniciar la copia: $($_.Exception.Message)" -ForegroundColor Red; return $false }
+    while ((Get-Date) -lt $inicio.AddMinutes($Minutos)) {
+        Start-Sleep -Milliseconds 500
+        try { $estado = Get-Content -LiteralPath $estadoCopia -Raw -ErrorAction Stop | ConvertFrom-Json } catch { continue }   # aún no existe o se está escribiendo
+        if ([datetime]$estado.ultimo_intento -gt $inicio) {
+            if (-not $estado.ok) { Write-Host "La copia falló: $($estado.error)" -ForegroundColor Red }
+            return [bool]$estado.ok
+        }
+    }
+    Write-Host "La copia no terminó en $Minutos minutos." -ForegroundColor Red
+    return $false
+}
 
 function Mostrar-Estado {
     foreach ($nombre in 'Apache2.4', 'MySQL84', 'Tailscale') {
@@ -85,6 +108,17 @@ $copia = Get-ScheduledTask -TaskName 'InventarioRespaldo' -ErrorAction SilentlyC
 if ($copia -and $copia.State -eq 'Running') {
     Write-Host 'Hay una copia de seguridad en curso. Espera a que termine y vuelve a ejecutar este script.' -ForegroundColor Red
     exit 2
+}
+
+if (-not $SinCopia) {
+    if (-not $copia) { Write-Host 'No hay tarea de copias instalada: se detiene sin hacer una copia.' -ForegroundColor Yellow }
+    else {
+        Write-Host 'Haciendo una copia de seguridad antes de detener...'
+        if (-not (Hacer-Copia)) {
+            Write-Host 'No se detuvo nada. Para detener sin copia, usa -SinCopia.' -ForegroundColor Red
+            exit 3
+        }
+    }
 }
 
 foreach ($nombre in $servicios) {
