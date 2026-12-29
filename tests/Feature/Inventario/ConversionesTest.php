@@ -70,7 +70,7 @@ class ConversionesTest extends TestCase
     {
         $lote = $this->recibir($this->caja, 1);
 
-        $this->assertErrorEn('cantidad', fn () => $this->convertir($lote, $this->caja, 2, $this->botella), 'Solo hay 1 Caja x12');
+        $this->assertErrorEn('cantidad', fn () => $this->convertir($lote, $this->caja, 2, $this->botella), 'Solo hay 1 caja x12');
         $this->assertErrorEn('presentacion_destino_id', fn () => $this->convertir($lote, $this->caja, 1, $this->caja));
         $this->assertErrorEn('cantidad', fn () => $this->convertir($lote, $this->caja, 0, $this->botella));
     }

@@ -60,13 +60,13 @@ class PantallasConteoTest extends TestCase
     {
         $this->get(route('conteo.index'))->assertOk()->assertSee('Sin contar')->assertDontSee('Crear producto');
 
-        $this->anotar(3)->assertRedirect(route('conteo.show', $this->aceite))->assertSessionHas('status', 'Anotado: 3 Caja x12.');
+        $this->anotar(3)->assertRedirect(route('conteo.show', $this->aceite))->assertSessionHas('status', 'Anotado: 3 cajas x12.');
         // Recuerda cómo venía y la fecha para la siguiente anotación.
-        $this->get(route('conteo.show', $this->aceite))->assertSee('value="2027-03-15"', false)->assertSee('Total: 3 Caja x12 (36 Botella en total)');
+        $this->get(route('conteo.show', $this->aceite))->assertSee('value="2027-03-15"', false)->assertSee('Total: 3 cajas x12 (36 botellas en total)');
         $this->anotar(2)->assertSessionHasNoErrors();
-        $this->get(route('conteo.index'))->assertSee('A medias')->assertSee('Anotado: 5 Caja x12 (60 Botella en total)');
+        $this->get(route('conteo.index'))->assertSee('A medias')->assertSee('Anotado: 5 cajas x12 (60 botellas en total)');
 
-        $this->get(route('conteo.confirmar', $this->aceite))->assertSee('¿Terminar el conteo?')->assertSee('Total: 5 Caja x12');
+        $this->get(route('conteo.confirmar', $this->aceite))->assertSee('¿Terminar el conteo?')->assertSee('Total: 5 cajas x12');
         $this->enviar(route('conteo.confirmar', $this->aceite), route('conteo.terminar', $this->aceite))
             ->assertRedirect(route('conteo.index'))->assertSessionHasNoErrors();
 
@@ -196,6 +196,8 @@ class PantallasConteoTest extends TestCase
 
         $this->get(route('inventario.index'))->assertSee('<span>Sin contar</span>', false)->assertSee('—');
         $this->get(route('inventario.index', ['bajo_minimo' => 1]))->assertOk();
+        // Lo que falta contar no está agotado: todavía no se sabe cuánto hay.
+        $this->get(route('inventario.index', ['ver' => 'agotados']))->assertDontSee($this->aceite->nombre)->assertSee($contado->nombre);
         $this->get(route('inventario.show', $this->aceite))->assertSee('falta terminar de contarlo');
         $this->get(route('inventario.show', $contado))->assertDontSee('falta terminar de contarlo');
     }

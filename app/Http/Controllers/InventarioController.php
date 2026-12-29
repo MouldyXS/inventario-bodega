@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EstadoCaducidad;
 use App\Http\Controllers\Concerns\ResponderFragmento;
 use App\Models\Categoria;
+use App\Models\Presentacion;
 use App\Models\Producto;
 use App\Services\ConfiguracionService;
 use App\Services\ConteoService;
@@ -22,17 +24,29 @@ class InventarioController extends Controller
 {
     use ResponderFragmento;
 
-    public function index(Request $request, ExistenciasService $existencias, ConteoService $conteo): Response
+    /** Filtros de un toque (§9.3). */
+    private const VER = ['acaban', 'por_vencer', 'agotados'];
+
+    public function index(Request $request, ExistenciasService $existencias, ConfiguracionService $configuracion, ConteoService $conteo): Response
     {
         $busqueda = Str::squish((string) $request->query('q'));
         $categoriaId = $request->integer('categoria') ?: null;
         $estado = in_array($request->query('estado'), ['activos', 'inactivos', 'todos'], true)
             ? $request->query('estado')
             : 'activos';
-        // Decisión I3: el indicador "Bajo el mínimo" del panel lleva aquí.
-        $bajoMinimo = $request->boolean('bajo_minimo');
+        $ver = in_array($request->query('ver'), self::VER, true) ? $request->query('ver') : '';
+        // Decisión I3: el indicador "Bajo el mínimo" del panel lleva aquí. Se admite también el enlace antiguo.
+        $ver = $ver === '' && $request->boolean('bajo_minimo') ? 'acaban' : $ver;
+        $diasAlerta = $configuracion->diasAlertaCaducidad();
 
-        $productos = ($bajoMinimo ? $existencias->consultaBajoMinimo() : $existencias->consultaProductos())
+        $productos = ($ver === 'acaban' ? $existencias->consultaBajoMinimo() : $existencias->consultaProductos())
+            ->when($ver === 'por_vencer', fn (Builder $query) => $query->whereIn('productos.id', $existencias
+                ->consultaCaducidad($diasAlerta, [EstadoCaducidad::Vencido, EstadoCaducidad::Proximo])
+                ->reorder()
+                ->select('lotes.producto_id')))
+            ->when($ver === 'agotados', fn (Builder $query) => $query->whereRaw('COALESCE(e.disponible, 0) <= 0'))
+            // Lo que falta contar no está agotado: todavía no se sabe cuánto hay.
+            ->when($ver === 'agotados' && $conteo->activo(), fn (Builder $query) => $conteo->soloContados($query))
             // Con el conteo en marcha, lo que falta contar no se muestra como cero.
             ->when($conteo->activo(), fn (Builder $query) => $conteo->conEstado($query))
             ->with(['categoria', 'presentacionBase'])
@@ -43,13 +57,20 @@ class InventarioController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        $lotes = $existencias->lotesDeProductos($productos->pluck('id')->all());
+
         return $this->fragmento($request, view('inventario.index', [
             'productos' => $productos,
+            'lotes' => $lotes->groupBy('producto_id'),
+            'porLote' => $existencias->porPresentacionDeLotes($lotes->pluck('id')->all()),
+            'presentaciones' => Presentacion::whereIn('producto_id', $productos->pluck('id'))->get()->keyBy('id'),
+            'existencias' => $existencias,
+            'diasAlerta' => $diasAlerta,
             'categorias' => $this->esFragmento($request) ? collect() : Categoria::orderBy('nombre')->get(),
             'busqueda' => $busqueda,
             'categoriaId' => $categoriaId,
             'estado' => $estado,
-            'bajoMinimo' => $bajoMinimo,
+            'ver' => $ver,
         ]));
     }
 

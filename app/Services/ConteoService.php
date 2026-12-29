@@ -129,6 +129,15 @@ class ConteoService
     }
 
     /**
+     * @param  Builder<Producto>  $consulta
+     * @return Builder<Producto>
+     */
+    public function soloContados(Builder $consulta): Builder
+    {
+        return $consulta->whereRaw(self::SQL_YA_CONTADO);
+    }
+
+    /**
      * Productos activos en cada estado.
      *
      * @return array<string, int> Por EstadoConteo->value.
@@ -387,16 +396,16 @@ class ConteoService
     }
 
     /**
-     * «5 Caja x12 y 5 Botella (65 Botella en total)».
+     * «5 cajas x12 y 5 botellas (65 botellas en total)».
      */
-    public function total(Conteo $conteo, string $nombreBase): string
+    public function total(Conteo $conteo, ?Presentacion $presentacionBase): string
     {
         $porPresentacion = $conteo->anotaciones->groupBy('presentacion_id');
-        $partes = $porPresentacion->map(fn (Collection $g) => $this->numero($g->sum('cantidad')).' '.$g->first()->presentacion->nombre)->values();
+        $partes = $porPresentacion->map(fn (Collection $g) => $g->first()->presentacion->cantidad($g->sum('cantidad')))->values();
         $base = $conteo->anotaciones->sum(fn (ConteoAnotacion $a) => $a->cantidad * $a->presentacion->factor);
         $soloBase = $porPresentacion->count() === 1 && $conteo->anotaciones->first()->presentacion->es_base;
 
-        return $partes->join(', ', ' y ').($soloBase ? '' : ' ('.$this->numero($base)." $nombreBase en total)");
+        return $partes->join(', ', ' y ').($soloBase ? '' : ' ('.$presentacionBase?->cantidad($base).' en total)');
     }
 
     // ---------------------------------------------------------------------
@@ -406,11 +415,6 @@ class ConteoService
     private function sqlEstado(): string
     {
         return 'CASE WHEN '.self::SQL_A_MEDIAS." THEN 'a_medias' WHEN ".self::SQL_YA_CONTADO." THEN 'contado' ELSE 'sin_contar' END";
-    }
-
-    private function numero(int $cantidad): string
-    {
-        return number_format($cantidad, 0, ',', '.');
     }
 
     private function bloquear(Producto $producto): Producto

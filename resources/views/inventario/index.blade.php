@@ -10,7 +10,7 @@
 
     @php
         $filtrosActivos = $categoriaId || $estado !== 'activos';
-        $hayFiltros = $busqueda !== '' || $filtrosActivos || $bajoMinimo;
+        $hayFiltros = $busqueda !== '' || $filtrosActivos || $ver !== '';
     @endphp
     <form method="GET" action="{{ route('inventario.index') }}" class="row g-2 mb-3" data-filtro-dinamico="#resultados">
         <div class="col-12 col-md-5">
@@ -44,12 +44,15 @@
         <div class="col-12 col-md-2 d-grid" data-buscar>
             <button type="submit" class="btn btn-outline-primary">Buscar</button>
         </div>
-        <div class="col-12">
-            <div class="form-check">
-                <input type="checkbox" id="bajo_minimo" name="bajo_minimo" value="1" class="form-check-input" @checked($bajoMinimo)>
-                <label for="bajo_minimo" class="form-check-label">Solo productos bajo el mínimo</label>
+        <fieldset class="col-12">
+            <legend class="visually-hidden">Ver</legend>
+            <div class="segmentado segmentado--filtros">
+                @foreach (['' => 'Todos', 'acaban' => 'Se acaban', 'por_vencer' => 'Por vencer', 'agotados' => 'Agotados'] as $valor => $rotulo)
+                    <input type="radio" class="btn-check" name="ver" id="ver-{{ $valor ?: 'todos' }}" value="{{ $valor }}" autocomplete="off" @checked($ver === $valor)>
+                    <label class="btn btn-outline-primary" for="ver-{{ $valor ?: 'todos' }}">{{ $rotulo }}</label>
+                @endforeach
             </div>
-        </div>
+        </fieldset>
     </form>
     <p class="visually-hidden" role="status" aria-live="polite" data-anuncio></p>
 
@@ -60,7 +63,7 @@
         @include('compartido.vacio', ['mensaje' => 'No hay productos que coincidan.', 'quitar' => $hayFiltros ? route('inventario.index') : null])
     @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle bg-body tabla-apilable" role="table">
+            <table class="table table-hover align-middle bg-body tabla-compacta tabla-apilable" role="table">
                 <caption class="visually-hidden">Inventario de productos</caption>
                 <thead role="rowgroup">
                     <tr role="row">
@@ -73,29 +76,47 @@
                 </thead>
                 <tbody role="rowgroup">
                     @foreach ($productos as $producto)
-                        @php($faltaContar = isset($producto->conteo_estado) && ! $producto->ya_contado)
+                        @php
+                            $faltaContar = isset($producto->conteo_estado) && ! $producto->ya_contado;
+                            $susLotes = $lotes->get($producto->id, collect());
+                            $hayVencido = $susLotes->contains(fn ($lote) => $existencias->estaVencido($lote));
+                            $porVencer = $susLotes->first(fn ($lote) => $existencias->estado($lote, $diasAlerta) === \App\Enums\EstadoCaducidad::Proximo);
+                        @endphp
                         <tr role="row">
                             <td role="cell" data-etiqueta="">
-                                <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                                <div class="d-flex align-items-center gap-3">
                                     @include('compartido.miniatura', ['producto' => $producto, 'lado' => 44])
-                                    <a href="{{ route('inventario.show', $producto) }}">{{ $producto->nombre }}</a>
-                                    @if ($faltaContar)
-                                        @include('compartido.estado', ['tipo' => $producto->conteo_estado->value])
-                                    @elseif ($producto->stock_minimo !== null && $producto->existencia_disponible < $producto->stock_minimo)
-                                        @include('compartido.estado', ['tipo' => 'bajo'])
-                                    @endif
+                                    <div class="fila-texto">
+                                        <a href="{{ route('inventario.show', $producto) }}" class="fila-enlace" data-despliega="lotes-{{ $producto->id }}">{{ $producto->nombre }}</a>
+                                        <div class="fila-notas">
+                                            @if ($faltaContar)
+                                                @include('compartido.estado', ['tipo' => $producto->conteo_estado->value])
+                                            @else
+                                                @if ($hayVencido)
+                                                    @include('compartido.estado', ['tipo' => 'vencido', 'texto' => 'Tiene vencidos'])
+                                                @endif
+                                                @if ($porVencer)
+                                                    @include('compartido.estado', ['tipo' => 'proximo', 'texto' => \App\Enums\EstadoCaducidad::textoVence($existencias->diasRestantes($porVencer))])
+                                                @endif
+                                                @if ($producto->activo && $producto->stock_minimo !== null && $producto->existencia_disponible < $producto->stock_minimo)
+                                                    @include('compartido.estado', ['tipo' => 'bajo', 'texto' => 'Mínimo '.number_format($producto->stock_minimo, 0, ',', '.')])
+                                                @endif
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
-                            <td role="cell" data-etiqueta="Categoría">{{ $producto->categoria->nombre }}</td>
-                            <td role="cell" data-etiqueta="Disponible" class="text-end fw-semibold">{{ $faltaContar ? '—' : $producto->existencia_disponible }}</td>
-                            <td role="cell" data-etiqueta="Física" class="text-end text-body-secondary">{{ $faltaContar ? '—' : $producto->existencia_fisica }}</td>
-                            <td role="cell" data-etiqueta="Unidad">{{ $producto->presentacionBase?->nombre }}</td>
+                            <td role="cell" data-etiqueta="Categoría" class="solo-ancha">{{ $producto->categoria->nombre }}</td>
+                            <td role="cell" data-etiqueta="Disponible" class="text-end fila-cantidad"><span class="fw-semibold">{{ $faltaContar ? '—' : number_format($producto->existencia_disponible, 0, ',', '.') }}</span> <span class="solo-estrecha">{{ $faltaContar ? '' : $producto->presentacionBase?->unidades($producto->existencia_disponible) }}</span></td>
+                            <td role="cell" data-etiqueta="Física" class="text-end text-body-secondary solo-ancha">{{ $faltaContar ? '—' : number_format($producto->existencia_fisica, 0, ',', '.') }}</td>
+                            <td role="cell" data-etiqueta="Unidad" class="solo-ancha">{{ $producto->presentacionBase?->nombre }}</td>
                         </tr>
+                        @include('inventario._detalle')
                     @endforeach
                 </tbody>
             </table>
         </div>
-        <p class="small text-body-secondary">Disponible excluye los lotes vencidos; física incluye todos los lotes.</p>
+        <p class="small text-body-secondary"><span class="solo-ancha">Disponible no cuenta los lotes vencidos; física los incluye.</span><span class="solo-estrecha">Las cantidades no cuentan los lotes vencidos.</span></p>
 
         {{ $productos->links() }}
     @endif

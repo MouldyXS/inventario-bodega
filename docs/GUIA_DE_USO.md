@@ -34,9 +34,16 @@ Si no ves un botón de esta guía, es porque tu cuenta no tiene ese permiso. Pí
 
 ## Inicio y alertas
 
-La pantalla **Inicio** muestra accesos grandes: **Recibir mercancía**, **Retirar mercancía**, **Consultar inventario** y **Caducidad**. Junto a **Caducidad**, en el menú, aparece un número amarillo cuando hay lotes vencidos o próximos a caducar.
+La pantalla **Inicio** dice qué hay que hacer hoy:
 
-![Pantalla de inicio con las alertas y los accesos grandes](img/guia/01-inicio.webp)
+- **Buscador**, **Recibir** y **Retirar**, arriba.
+- **Saca esto primero:** los lotes vencidos o que vencen antes. **Retirar** abre la salida con ese lote ya marcado.
+- **Se está acabando:** los productos por debajo de su mínimo, primero los agotados. **Recibir** abre la entrada de ese producto.
+- **Último movimiento** y el enlace al historial.
+
+Cada bloque enseña los 3 más urgentes; debajo está el enlace a la lista completa. Si no hay nada pendiente, dice **Todo en orden**. Junto a **Caducidad**, en el menú, un número amarillo cuenta los lotes vencidos o próximos a caducar.
+
+![Inicio, con lo que hay que sacar y lo que se acaba](img/guia/01-inicio.webp)
 
 El mismo Inicio en tema oscuro:
 
@@ -66,7 +73,7 @@ Cada producto está **Sin contar**, **A medias** (lo anotado está guardado, per
 
 Úsalo cuando llega mercancía del proveedor.
 
-1. Pulsa **Recibir** (o **Recibir mercancía** en Inicio).
+1. Pulsa **Recibir**.
 2. Elige el producto de la lista, que muestra su nombre completo, la marca y la categoría. Escribe en el campo para filtrarla: basta con cualquier palabra del nombre o de la marca (por ejemplo, «vegetal» encuentra «Aceite vegetal 3 L»), sin importar tildes ni mayúsculas. Si borras el texto, vuelve la lista completa. También puedes escanear el código de barras: te lleva directo al formulario. Con el teclado, ↓ baja a la lista y Esc borra lo escrito.
 3. En **Mercancía recibida**, para cada línea indica la **Presentación** (por ejemplo, caja o unidad), la **Cantidad**, el **Código de lote** y la **Caducidad**. El **Costo unitario** es opcional.
 4. Si llegaron varios lotes del mismo producto, usa **+ Añadir línea**. **Quitar línea** elimina una línea equivocada antes de guardar.
@@ -86,20 +93,23 @@ Si algo sale mal: lee el mensaje rojo sobre el formulario; no se guarda nada has
 Úsalo cuando sale mercancía por venta, entrega, daño, vencimiento o devolución.
 
 1. Pulsa **Retirar** y elige el producto de la lista (se filtra al escribir, igual que en Recibir). Cada producto muestra sus existencias; los agotados salen con «Sin existencias» y el interruptor **Solo con existencias** los oculta.
-2. Verás los lotes disponibles **ordenados por caducidad**. El lote marcado como **recomendado** es el que vence primero (regla FEFO: primero en vencer, primero en salir). Se señala, no se elige solo: puedes usar otro lote si tienes una razón.
-3. Indica **Lote**, **Presentación** y **Cantidad** de cada línea. No puedes retirar más de lo que hay.
-4. Elige el **motivo**: Venta o entrega, Producto dañado, Producto vencido, Devolución al proveedor u Otro motivo.
-5. Pulsa **Registrar salida**.
+2. Toca **el lote** del que sacas. Van ordenados por caducidad y el que vence antes lleva **Sacar primero**. Si solo hay uno, ya viene marcado. Con **Sacar también de otro lote** puedes usar varios.
+3. Pon **cuánto** sacas: cajas, unidades sueltas o las dos.
+4. Si no hay suficientes sueltas, la pantalla avisa, por ejemplo: «Se abrirán 2 cajas x12. Quedarán 9 botellas sueltas.» Ábrelas también en la bodega.
+5. El motivo es **Venta o entrega, ahora mismo**. Pulsa **Cambiar** si salió por otra razón (producto dañado, vencido, devolución al proveedor u otro motivo) o en otra fecha.
+6. Pulsa el botón de abajo, que dice lo que se va a registrar: «Abrir 2 cajas x12 y retirar 15 botellas».
 
-![Formulario de salida con el lote recomendado](img/guia/04-retirar.webp)
+Al terminar verás cuánto queda. Si te equivocaste y tienes el permiso de revertir, pulsa **Deshacer**: las unidades vuelven al inventario como sueltas y la caja sigue abierta.
 
-Los lotes ya vencidos aparecen marcados como vencidos para que no salgan por error.
+![Retirar 15 botellas abriendo 2 cajas](img/guia/04-retirar.webp)
+
+Los lotes vencidos salen aparte y solo se pueden elegir con el motivo **Producto vencido** o **Producto dañado**. **Retirar lo vencido** pone ese motivo por ti.
 
 ## Abrir una caja (convertir)
 
-Cuando abres una caja para vender por unidades:
+Al retirar unidades sueltas no hace falta: el programa abre la caja en el mismo paso. Usa esto para abrir una caja sin retirar nada, o para reempaquetar:
 
-1. En la pantalla de **Retirar**, junto al lote, pulsa **Abrir / convertir** (o desde la ficha del producto).
+1. En la pantalla de **Retirar**, con el lote marcado, pulsa **Abrir / convertir sin retirar** (o **Abrir / convertir** en la ficha del producto).
 2. Indica la **Cantidad** de cajas y en qué presentación quieres **Convertir en**.
 3. Pulsa **Registrar conversión**.
 
@@ -107,28 +117,33 @@ Resultado: bajan las cajas y suben las unidades en el mismo lote, sin cambiar el
 
 ## Consultar existencias
 
-- **Inventario** lista los productos con su total y permite buscar y filtrar. La lista se actualiza sola mientras escribes o cambias un filtro (categoría, estado, «Solo productos bajo el mínimo»), sin pulsar ningún botón; basta con cualquier palabra del nombre o la marca. Pulsa un producto para ver su ficha: sus **lotes**, la caducidad de cada uno y las existencias por presentación.
+- **Inventario** lista los productos con su total y permite buscar y filtrar. La lista se actualiza sola mientras escribes o cambias un filtro, sin pulsar ningún botón más; basta con cualquier palabra del nombre o la marca. Los filtros de un toque son **Todos**, **Se acaban** (por debajo del mínimo), **Por vencer** (con lotes vencidos o que vencen pronto) y **Agotados**. Junto al nombre sale un aviso solo si hay algo que atender.
+  - En la tablet y el teléfono, toca un producto para desplegar sus **lotes** y los botones **Retirar** y **Recibir**. **Ver todo** abre su ficha.
+  - En el computador, pulsa el nombre para ver su ficha: sus lotes, la caducidad de cada uno y las existencias por presentación.
 - **Productos** muestra el catálogo con su imagen, si tiene.
 
 ![Ficha de existencias de un producto, con sus lotes](img/guia/06-ficha-existencias.webp)
 
 ## Caducidad
 
-La pantalla **Caducidad** lista los lotes con su estado. Cada estado lleva siempre texto, no solo color:
+La pantalla **Caducidad** agrupa los lotes por la prisa que corren:
 
-| Estado | Qué significa |
+| Grupo | Qué hacer |
 |---|---|
-| **Vencido** | La fecha ya pasó. No debe venderse. |
-| **Próximo a caducar** | Faltan pocos días (por defecto 30, el administrador puede cambiarlo). |
-| **Vigente** | Todavía falta tiempo. |
+| **Ya venció** | No debe venderse. Sepáralo y retíralo. |
+| **Vence en 7 días o menos** | Sácalo ya. |
+| **Vence en 8 a 14 días** | Es lo siguiente. |
+| **Vence en 15 a 30 días** | Tenlo a la vista. El administrador puede cambiar los 30 días. |
 
-![Lista de caducidad con estados](img/guia/05-caducidad.webp)
+![Lotes agrupados por lo que falta para que venzan](img/guia/05-caducidad.webp)
 
-Puedes filtrar por **Producto**, **Categoría** y **Estado**; la lista se actualiza sola al escribir o elegir. Desde cada fila, **Registrar salida** te lleva directo a retirar ese producto.
+Arriba eliges qué ver: **Por atender** (los grupos de la tabla), **Vencidos**, **Por vencer**, **Más adelante** o **Todos**. También puedes buscar un producto o elegir una categoría; la lista se actualiza sola.
+
+**Retirar** abre la salida con ese lote marcado. Si está vencido, pone también el motivo **Producto vencido**.
 
 ## Historial
 
-**Historial** muestra todos los movimientos (entradas, salidas, conversiones, ajustes y reversiones). Pulsa uno para ver el detalle: lotes, cantidades, quién lo hizo y cuándo. Puedes filtrar por producto, tipo, usuario y fechas; la lista se actualiza sola y **Quitar filtros** la deja completa.
+**Historial** muestra todos los movimientos (entradas, salidas, conversiones, ajustes y reversiones). En la tablet y el teléfono, cada uno es una frase, por ejemplo «Luis retiró 2 fundas de Lenteja 500 g». Pulsa uno para ver el detalle: lotes, cantidades, quién lo hizo, cuándo y las observaciones. Puedes filtrar por producto, tipo, usuario y fechas; la lista se actualiza sola y **Quitar filtros** la deja completa.
 
 ## Mi cuenta
 
@@ -224,7 +239,7 @@ En **Usuarios** puedes crear cuentas y editarlas:
 - **Conteo de la bodega:** **Empezar conteo** añade «Conteo» al menú; **Cerrar conteo** lo quita y todo vuelve a funcionar como siempre. No se puede cerrar mientras haya productos a medias: se muestran cuáles son.
 - **Periodo de alerta de caducidad:** cuántos días antes de vencer un lote pasa a «Próximo a caducar» (de 1 a 365; por defecto 30).
 - **Copias de seguridad:** solo informa; se hacen a las 13:00 y a las 23:30 si el sistema está encendido, y también al pulsar **Apagar todo**.
-- **Imágenes de productos:** muestra si el servidor está listo para guardarlas.
+- **Imágenes de productos:** dice si el programa está **Listo para guardar fotos**. **Datos técnicos** es para quien lo instala.
 
 ## Carga inicial de existencias
 
@@ -258,7 +273,7 @@ Si el archivo tiene errores, se listan y no se guarda nada; corrige y vuelve a s
 | La ventana dice «Encendido, sin tablet» | Pulsa **Encender todo**: conecta la tablet. |
 | «El correo o la contraseña no son correctos» | Revisa mayúsculas con el botón **Mostrar**. Si no la recuerdas, pide al administrador que te cree una nueva. |
 | Me sacó del sistema | La sesión caduca tras 2 horas sin actividad; vuelve a entrar. Nada de lo ya guardado se pierde. |
-| No puedo retirar tanto como quiero | Solo hay en el lote lo que muestra la columna **Existencias**. |
+| No puedo retirar tanto como quiero | La pantalla dice cuánto hay en ese lote. Baja la cantidad o usa **Sacar también de otro lote**. |
 | Dice que lo copiado no es una foto | Copiaste un enlace. Haz clic derecho sobre la foto y elige **Copiar imagen**. |
 | Una foto no se sube | Usa JPEG, PNG o WebP de hasta 8 MB; si es muy grande en píxeles, reduce su tamaño. |
 | No veo un botón | Tu cuenta no tiene ese permiso; consulta la tabla de arriba. |

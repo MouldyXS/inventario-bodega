@@ -61,9 +61,8 @@ class PantallasMovimientosTest extends TestCase
         $this->actingAs($this->usuario)
             ->get(route('salidas.create', ['producto' => $this->aceite->id]))
             ->assertOk()
-            // FEFO: vencido, el más próximo vigente (recomendado) y después L1.
-            ->assertSeeInOrder(['VIEJO', 'Vencido', 'L0', 'Recomendado', 'L1'])
-            ->assertSee('Elige el lote…')
+            // FEFO: el más próximo vigente (señalado), después L1 y aparte lo vencido.
+            ->assertSeeInOrder(['L0', 'Sacar primero', 'L1', 'Lo vencido solo sale', 'VIEJO', 'Vencido'])
             ->assertSee('data-vencido', false);
     }
 
@@ -75,15 +74,15 @@ class PantallasMovimientosTest extends TestCase
         $respuesta = $this->actingAs($this->usuario)->post(route('salidas.store'), $datos);
 
         $salida = Movimiento::where('tipo', TipoMovimiento::Salida)->sole();
-        $respuesta->assertRedirect(route('movimientos.show', $salida))->assertSessionHas('status', 'Salida registrada.');
+        $respuesta->assertRedirect(route('salidas.hecha', $salida))->assertSessionHasNoErrors();
         $this->assertSame(8, $this->existencia($this->lote, $this->caja));
     }
 
     public function test_una_salida_sin_existencias_suficientes_muestra_cuanto_hay(): void
     {
         $this->actingAs($this->usuario)
-            ->post(route('salidas.store'), $this->salida(['lineas' => [['lote_id' => $this->lote->id, 'presentacion_id' => $this->botella->id, 'cantidad' => '3']]]))
-            ->assertSessionHasErrors(['lineas.0.cantidad' => 'Solo hay 0 Botella en el lote L1.']);
+            ->post(route('salidas.store'), $this->salida(['lineas' => [['lote_id' => $this->lote->id, 'presentacion_id' => $this->botella->id, 'cantidad' => '121']]]))
+            ->assertSessionHasErrors(['lineas.0.cantidad' => 'No alcanza: en el lote L1 hay 120 botellas en total.']);
     }
 
     // --- Conversiones ----------------------------------------------------------

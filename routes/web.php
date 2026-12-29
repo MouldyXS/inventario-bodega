@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/recepciones', [RecepcionController::class, 'store'])->name('recepciones.store');
     Route::get('/salidas/crear', [SalidaController::class, 'create'])->name('salidas.create');
     Route::post('/salidas', [SalidaController::class, 'store'])->name('salidas.store');
+    Route::get('/salidas/{movimiento}/hecha', [SalidaController::class, 'hecha'])->name('salidas.hecha')->whereNumber('movimiento');
     Route::get('/lotes/{lote}/convertir', [ConversionController::class, 'create'])->name('conversiones.create');
     Route::post('/lotes/{lote}/convertir', [ConversionController::class, 'store'])->name('conversiones.store');
     Route::get('/movimientos/{movimiento}', [MovimientoController::class, 'show'])->name('movimientos.show');

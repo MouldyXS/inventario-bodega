@@ -82,20 +82,17 @@ class FormulariosMovimientoTest extends TestCase
             ->assertSee('form-control is-invalid', false);
     }
 
-    public function test_salida_con_motivo_segmentado_y_lotes_apilables(): void
+    public function test_salida_con_motivo_segmentado_lotes_que_se_tocan_y_cantidades(): void
     {
         $html = $this->actingAs($this->usuario)->get(route('salidas.create', ['producto' => $this->aceite->id]))->assertOk()->getContent();
 
         $this->assertMotivos($html, ['venta_entrega', 'danado', 'vencido', 'devolucion_proveedor', 'otro'], 'venta_entrega');
-        $this->assertStringContainsString('name="lineas[0][cantidad]"', $html);
+        $this->assertStringContainsString('<h1 class="h3 mb-0">Retirar '.$this->aceite->nombre.'</h1>', $html);
+        $this->assertStringContainsString('<legend class="h5">¿De qué lote?</legend>', $html);
+        $this->assertStringContainsString('class="lote-opcion"', $html);
         $this->assertStringContainsString('data-stepper="1"', $html);
-        $this->assertStringContainsString('<h1 class="h3 mb-0">Nueva salida</h1>', $html);
-        $this->assertStringContainsString('tabla-apilable" role="table"', $html);
-        $this->assertStringContainsString('Lotes disponibles, por orden de caducidad', $html);
-        $this->assertStringContainsString('Recomendado', $html);
-        // La ayuda que bloquea lotes vencidos lee ahora el grupo de radios.
-        $this->assertStringContainsString('formulario.elements.motivo.value', $html);
         $this->assertStringContainsString('id="motivo-', $html);
+        $this->assertStringContainsString('ahora mismo', $html);
     }
 
     public function test_ajuste_con_motivo_segmentado_y_contado_con_botones(): void

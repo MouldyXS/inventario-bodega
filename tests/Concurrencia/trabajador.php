@@ -8,7 +8,7 @@
  * JSON común: operacion (entrada | salida | revertir | anotar | terminar), usuario_id, token, inicio
  * (marca de tiempo Unix en la que empezar). Según la operación:
  *   entrada:  producto_id, presentacion_id, cantidad, codigo_lote, fecha_caducidad
- *   salida:   producto_id, lote_id, presentacion_id, cantidad
+ *   salida:   producto_id, lote_id, presentacion_id, cantidad, aperturas (opcional)
  *   revertir: movimiento_id
  *   anotar:   producto_id, conteo_id, presentacion_id, cantidad, fecha_caducidad (conteo)
  *   terminar: producto_id, conteo_id, huella (conteo)
@@ -59,6 +59,7 @@ try {
         'salida' => $inventario->registrarSalida(
             $usuario, $datos['token'], Producto::findOrFail($datos['producto_id']), now(), MotivoMovimiento::VentaEntrega,
             [['lote_id' => $datos['lote_id'], 'presentacion_id' => $datos['presentacion_id'], 'cantidad' => $datos['cantidad']]],
+            aperturas: $datos['aperturas'] ?? null,
         ),
         'revertir' => $inventario->revertir($usuario, $datos['token'], Movimiento::findOrFail($datos['movimiento_id']), 'Prueba de concurrencia'),
         'anotar' => app(ConteoService::class)->anotar(

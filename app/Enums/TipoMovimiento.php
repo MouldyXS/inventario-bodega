@@ -23,4 +23,16 @@ enum TipoMovimiento: string
             self::Reversion => 'Reversión',
         };
     }
+
+    /** Lo que hizo la persona, según si la línea suma o resta: «Luis retiró 2 fundas de…». */
+    public function verbo(bool $suma): string
+    {
+        return match ($this) {
+            self::Entrada => 'recibió',
+            self::Salida => 'retiró',
+            self::Conversion => $suma ? 'obtuvo' : 'convirtió',
+            self::Ajuste => $suma ? 'sumó' : 'descontó',
+            self::Reversion => $suma ? 'devolvió' : 'quitó',
+        };
+    }
 }

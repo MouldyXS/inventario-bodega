@@ -56,7 +56,7 @@
         @include('compartido.vacio', ['mensaje' => 'No hay productos que coincidan.', 'quitar' => $hayFiltros ? route('productos.index') : null])
     @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle bg-body tabla-apilable" role="table">
+            <table class="table table-hover align-middle bg-body tabla-compacta tabla-apilable" role="table">
                 <caption class="visually-hidden">Productos</caption>
                 <thead role="rowgroup">
                     <tr role="row">
@@ -73,13 +73,16 @@
                             <td role="cell" data-etiqueta="">
                                 <div class="d-flex align-items-center gap-3">
                                     @include('compartido.miniatura', ['producto' => $producto, 'lado' => 44])
-                                    <a href="{{ route('productos.show', $producto) }}">{{ $producto->nombre }}</a>
+                                    <div class="fila-texto">
+                                        <a href="{{ route('productos.show', $producto) }}" class="fila-enlace">{{ $producto->nombre }}</a>
+                                        <div class="solo-estrecha small text-body-secondary">{{ $producto->marca ? $producto->marca.' · ' : '' }}{{ $producto->categoria->nombre }}</div>
+                                    </div>
                                 </div>
                             </td>
-                            <td role="cell" data-etiqueta="Marca">{{ $producto->marca }}</td>
-                            <td role="cell" data-etiqueta="Categoría">{{ $producto->categoria->nombre }}</td>
-                            <td role="cell" data-etiqueta="Unidad base">{{ $producto->presentacionBase?->nombre }}</td>
-                            <td role="cell" data-etiqueta="Estado">
+                            <td role="cell" data-etiqueta="Marca" class="solo-ancha">{{ $producto->marca }}</td>
+                            <td role="cell" data-etiqueta="Categoría" class="solo-ancha">{{ $producto->categoria->nombre }}</td>
+                            <td role="cell" data-etiqueta="Unidad base" class="solo-ancha">{{ $producto->presentacionBase?->nombre }}</td>
+                            <td role="cell" data-etiqueta="Estado" @class(['solo-ancha' => $producto->activo])>
                                 @if ($producto->activo)
                                     @include('compartido.estado', ['tipo' => 'activo'])
                                 @else

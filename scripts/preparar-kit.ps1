@@ -58,6 +58,15 @@ foreach ($archivo in $archivos) {
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'instalar-requisitos.ps1') -Destination $Salida -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'plantillas\instalar-requisitos.cmd') -Destination (Join-Path $Salida 'INSTALAR.cmd') -Force
 Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\INSTALACION.md') -Destination $Salida -Force
+# La guía en PDF no está en Git: si falta o quedó atrasada se avisa, pero el kit se arma igual.
+$guia = Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\GUIA_DE_USO.pdf'
+$conGuia = Test-Path -LiteralPath $guia
+if ($conGuia) {
+    Copy-Item -LiteralPath $guia -Destination $Salida -Force
+    if ((Get-Item -LiteralPath $guia).LastWriteTime -lt (Get-Item -LiteralPath ([IO.Path]::ChangeExtension($guia, '.md'))).LastWriteTime) {
+        Write-Host 'Aviso: GUIA_DE_USO.pdf es anterior a los últimos cambios de la guía; conviene regenerarlo.' -ForegroundColor Yellow
+    }
+} else { Write-Host 'Aviso: no existe docs\GUIA_DE_USO.pdf; el kit va sin la guía en PDF.' -ForegroundColor Yellow }
 
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'empaquetar.ps1') -Salida $Salida
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo armar el instalador del programa (empaquetar.ps1).' }
@@ -78,6 +87,7 @@ $leeme = @(
     '',
     'Detalles y problemas frecuentes: INSTALACION.md (se abre con el Bloc de notas).'
 )
+if ($conGuia) { $leeme += 'Cómo se usa el inventario: GUIA_DE_USO.pdf.' }
 [IO.File]::WriteAllLines((Join-Path $Salida 'LEEME.txt'), $leeme, (New-Object Text.UTF8Encoding($true)))
 
 $sumas = @(Get-ChildItem -LiteralPath $Salida -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object {

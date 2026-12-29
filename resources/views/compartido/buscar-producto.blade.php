@@ -69,7 +69,7 @@
                                         @if ($agotado && ! $faltaContar)
                                             @include('compartido.estado', ['tipo' => 'agotado'])
                                         @elseif (! $agotado)
-                                            <span class="text-body-secondary">Existencias:</span> {{ number_format($producto->existencia_fisica, 0, ',', '.') }} {{ $producto->presentacionBase?->nombre }}
+                                            <span class="text-body-secondary">Existencias:</span> {{ $producto->presentacionBase?->cantidad($producto->existencia_fisica) }}
                                         @endif
                                     </span>
                                 @endif

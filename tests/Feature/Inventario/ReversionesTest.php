@@ -66,7 +66,7 @@ class ReversionesTest extends TestCase
         $this->inventario->registrarSalida($this->usuario, $this->token(), $this->aceite, now(), MotivoMovimiento::VentaEntrega,
             [['lote_id' => $lote->id, 'presentacion_id' => $this->botella->id, 'cantidad' => 4]]);
 
-        $this->assertErrorEn('movimiento', fn () => $this->revertir($entrada), 'Solo hay 6 Botella');
+        $this->assertErrorEn('movimiento', fn () => $this->revertir($entrada), 'Solo hay 6 botellas');
         $this->assertSame(6, $this->existencia($lote, $this->botella));
     }
 

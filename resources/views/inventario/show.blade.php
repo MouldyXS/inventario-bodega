@@ -32,13 +32,13 @@
         <div class="col-6 col-md-3">
             <div class="card card-body indicador">
                 <div class="small text-body-secondary">Disponible</div>
-                <div class="fs-4 fw-semibold">{{ $faltaContar ? '—' : $existenciaDisponible }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
+                <div class="fs-4 fw-semibold">{{ $faltaContar ? '—' : number_format($existenciaDisponible, 0, ',', '.') }} <span class="fs-6 fw-normal">{{ $base?->unidades($existenciaDisponible) }}</span></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card card-body">
                 <div class="small text-body-secondary">Física (incluye vencidos)</div>
-                <div class="fs-4 fw-semibold">{{ $faltaContar ? '—' : $existenciaFisica }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
+                <div class="fs-4 fw-semibold">{{ $faltaContar ? '—' : number_format($existenciaFisica, 0, ',', '.') }} <span class="fs-6 fw-normal">{{ $base?->unidades($existenciaFisica) }}</span></div>
             </div>
         </div>
     </div>
@@ -61,7 +61,7 @@
                         <th scope="col" role="columnheader">Lote</th>
                         <th scope="col" role="columnheader">Caducidad</th>
                         <th scope="col" role="columnheader">Existencias por presentación</th>
-                        <th scope="col" role="columnheader" class="text-end">Total ({{ $base?->nombre }})</th>
+                        <th scope="col" role="columnheader" class="text-end">Total ({{ $base?->unidades() }})</th>
                         <th scope="col" role="columnheader">Recepciones</th>
                         <th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
                     </tr>
@@ -83,13 +83,13 @@
                             <td role="cell" data-etiqueta="Existencias">
                                 @forelse ($porLote->get($lote->id, collect())->sortByDesc(fn ($f) => $presentaciones[$f->presentacion_id]->factor) as $fila)
                                     <span class="badge bg-body-secondary text-body border fs-6 fw-normal me-1">
-                                        {{ $fila->cantidad }} {{ $presentaciones[$fila->presentacion_id]->nombre }}
+                                        {{ $presentaciones[$fila->presentacion_id]->cantidad($fila->cantidad) }}
                                     </span>
                                 @empty
                                     <span class="text-body-secondary">Agotado</span>
                                 @endforelse
                             </td>
-                            <td role="cell" data-etiqueta="Total ({{ $base?->nombre }})" class="text-end fw-semibold">{{ $lote->existencia_base }}</td>
+                            <td role="cell" data-etiqueta="Total ({{ $base?->unidades() }})" class="text-end fw-semibold">{{ $lote->existencia_base }}</td>
                             <td role="cell" data-etiqueta="Recepciones" class="small text-body-secondary">
                                 {{ $lote->primera_recepcion?->format('d/m/Y') }}
                                 @if ($lote->ultima_recepcion && $lote->ultima_recepcion->ne($lote->primera_recepcion))

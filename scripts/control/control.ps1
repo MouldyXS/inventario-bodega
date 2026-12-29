@@ -204,8 +204,9 @@ function Iniciar-Servicios([string]$accion) {
 
 function Conectar-Tablet {
     if ($Simulacion) { return Iniciar-Proceso $powershell ('-NoProfile -ExecutionPolicy Bypass -File "{0}" tablet' -f "$Simulacion.ps1") }
-    # Sin opciones, «up» conserva la configuración que ya tenía y solo conecta.
-    Iniciar-Proceso $tailscale 'up --timeout=30s'
+    # Sin opciones, «up» conserva la configuración que ya tenía y solo conecta. Con cualquier opción (también --timeout) la rechaza si hay
+    # ajustes propios, como «ejecutar sin sesión iniciada». El límite de tiempo lo pone la fase «tablet».
+    Iniciar-Proceso $tailscale 'up'
 }
 
 function Pasar-A([string]$fase, [int]$segundos, [string]$mensaje) {

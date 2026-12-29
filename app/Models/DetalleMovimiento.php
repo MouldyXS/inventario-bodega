@@ -39,6 +39,13 @@ class DetalleMovimiento extends Model
         ];
     }
 
+    /** «Luis retiró 2 fundas de Lenteja 500 g». */
+    public function frase(): string
+    {
+        return $this->movimiento->usuario->name.' '.$this->movimiento->tipo->verbo($this->cantidad > 0).' '
+            .$this->presentacion->cantidad(abs($this->cantidad)).' de '.$this->producto->nombre;
+    }
+
     /**
      * @return BelongsTo<Movimiento, $this>
      */

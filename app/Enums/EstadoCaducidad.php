@@ -30,6 +30,17 @@ enum EstadoCaducidad: string
         };
     }
 
+    /** Para acompañar a un producto, sin la fecha al lado: «Vence en 18 días». */
+    public static function textoVence(int $dias): string
+    {
+        return match (true) {
+            $dias === 0 => 'Vence hoy',
+            $dias === 1 => 'Vence mañana',
+            $dias > 1 => "Vence en {$dias} días",
+            default => self::textoDias($dias),
+        };
+    }
+
     public static function textoDias(int $dias): string
     {
         return match (true) {

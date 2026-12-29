@@ -18,7 +18,7 @@ trait ValidaImagen
             'imagen' => ['required', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(CatalogoService::IMAGEN_MAX_KB)],
         ], [
             'imagen.required' => 'Elige una imagen.',
-            'imagen.uploaded' => 'La imagen no llegó al servidor: puede superar el tamaño que admite (ver Configuración).',
+            'imagen.uploaded' => 'La foto no se pudo subir: puede ser demasiado grande. Prueba con otra más pequeña.',
             'imagen.max' => 'La imagen no puede superar 8 MB.',
             'imagen.image' => 'El archivo debe ser una imagen JPEG, PNG o WebP.',
             'imagen.mimes' => 'El archivo debe ser una imagen JPEG, PNG o WebP.',

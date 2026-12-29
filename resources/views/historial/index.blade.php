@@ -60,7 +60,7 @@
         @include('compartido.vacio', ['mensaje' => 'No hay movimientos que coincidan.', 'quitar' => $hayFiltros ? route('historial.index') : null])
     @else
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle bg-body tabla-apilable" role="table">
+            <table class="table table-sm table-hover align-middle bg-body tabla-compacta tabla-apilable" role="table">
                 <caption class="visually-hidden">Movimientos</caption>
                 <thead role="rowgroup">
                     <tr role="row">
@@ -77,21 +77,25 @@
                     @foreach ($detalles as $detalle)
                         @php($movimiento = $detalle->movimiento)
                         <tr role="row">
-                            <td role="cell" data-etiqueta="" class="text-nowrap">
-                                <a href="{{ route('movimientos.show', $movimiento) }}">{{ $movimiento->fecha->format('d/m/Y H:i') }}</a>
+                            <td role="cell" data-etiqueta="" class="celda-fecha">
+                                <a href="{{ route('movimientos.show', $movimiento) }}" class="fila-enlace">
+                                    <span class="solo-ancha">{{ $movimiento->fecha->format('d/m/Y H:i') }}</span>
+                                    <span class="solo-estrecha">{{ $detalle->frase() }}</span>
+                                </a>
+                                <div class="solo-estrecha small text-body-secondary">{{ $movimiento->fecha->format('d/m/Y H:i') }} · {{ $movimiento->motivo?->etiqueta() ?? $movimiento->tipo->etiqueta() }}</div>
                                 @if ($movimiento->created_at->format('Y-m-d H:i') !== $movimiento->fecha->format('Y-m-d H:i'))
                                     <div class="small text-body-secondary">Registrado {{ $movimiento->created_at->format('d/m/Y H:i') }}</div>
                                 @endif
                             </td>
-                            <td role="cell" data-etiqueta="Tipo">{{ $movimiento->tipo->etiqueta() }} #{{ $movimiento->id }}</td>
-                            <td role="cell" data-etiqueta="Producto">{{ $detalle->producto->nombre }}</td>
-                            <td role="cell" data-etiqueta="Lote">{{ $detalle->lote->etiqueta() }}</td>
-                            <td role="cell" data-etiqueta="Cantidad" @class(['text-end text-nowrap', 'text-success' => $detalle->cantidad > 0, 'text-danger' => $detalle->cantidad < 0])>
-                                <span class="fw-semibold">{{ $detalle->cantidad > 0 ? '+' : '' }}{{ $detalle->cantidad }}</span>
-                                {{ $detalle->presentacion->nombre }}
+                            <td role="cell" data-etiqueta="Tipo" class="solo-ancha">{{ $movimiento->tipo->etiqueta() }} #{{ $movimiento->id }}</td>
+                            <td role="cell" data-etiqueta="Producto" class="solo-ancha">{{ $detalle->producto->nombre }}</td>
+                            <td role="cell" data-etiqueta="Lote" class="solo-ancha">{{ $detalle->lote->etiqueta() }}</td>
+                            <td role="cell" data-etiqueta="Cantidad" @class(['text-end text-nowrap solo-ancha', 'text-success' => $detalle->cantidad > 0, 'text-danger' => $detalle->cantidad < 0])>
+                                <span class="fw-semibold">{{ $detalle->cantidad > 0 ? '+' : '' }}{{ number_format($detalle->cantidad, 0, ',', '.') }}</span>
+                                {{ $detalle->presentacion->unidades($detalle->cantidad) }}
                             </td>
-                            <td role="cell" data-etiqueta="Usuario">{{ $movimiento->usuario->name }}</td>
-                            <td role="cell" data-etiqueta="Motivo / observación" class="small">
+                            <td role="cell" data-etiqueta="Usuario" class="solo-ancha">{{ $movimiento->usuario->name }}</td>
+                            <td role="cell" data-etiqueta="Motivo / observación" class="small solo-ancha">
                                 {{ $movimiento->motivo?->etiqueta() }}
                                 @if ($movimiento->observacion)
                                     <div class="text-body-secondary">{{ Str::limit($movimiento->observacion, 80) }}</div>

@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 /**
- * Lotes por estado de caducidad (Requerimientos RF-08, §9.7). Solo lotes con
+ * Lotes por urgencia de caducidad (Requerimientos RF-08, §9.7). Solo lotes con
  * caducidad y existencias.
  */
 class CaducidadController extends Controller
@@ -48,9 +48,7 @@ class CaducidadController extends Controller
             'lotes' => $lotes,
             'porLote' => $existencias->porPresentacionDeLotes($lotes->pluck('id')->all()),
             'presentaciones' => Presentacion::whereIn('producto_id', $lotes->pluck('producto_id')->unique())->get()->keyBy('id'),
-            'resumen' => $existencias->resumenCaducidad($diasAlerta),
             'diasAlerta' => $diasAlerta,
-            'existencias' => $existencias,
             'filtro' => $filtro,
             'busqueda' => $busqueda,
             'categoriaId' => $categoriaId,

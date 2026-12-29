@@ -332,7 +332,7 @@ Se utilizará FEFO (*First Expired, First Out*).
 
 El sistema debe recomendar primero los lotes cuya fecha de caducidad esté más próxima. Los lotes sin fecha de caducidad se muestran al final. Entre lotes con la misma fecha, se muestra primero el más antiguo.
 
-No se debe seleccionar automáticamente un lote sin que el usuario pueda verificarlo.
+No se debe seleccionar automáticamente un lote sin que el usuario pueda verificarlo. En la pantalla de Retirar, el primero en orden FEFO se señala con «Sacar primero»; solo viene elegido si es el único que se puede elegir o si se llegó tocando ese lote.
 
 ### Lotes vencidos
 
@@ -411,21 +411,15 @@ Si se comete un error, se registra una reversión o un ajuste como movimiento nu
 
 ## RF-10. Panel principal
 
-El panel debe mostrar información útil para la administración de la bodega.
-
-Indicadores previstos:
-- Productos registrados.
-- Productos con existencia.
-- Lotes activos, es decir, con existencia mayor que cero.
-- Lotes próximos a caducar.
-- Lotes vencidos con existencia.
-- Productos con existencias bajas.
+El inicio debe decir qué hay que hacer hoy. Cada aviso nombra el producto y lleva a resolverlo.
 
 Secciones:
-- Productos próximos a caducar.
-- Lotes vencidos.
-- Movimientos recientes.
-- Productos con pocas existencias.
+- Buscador y accesos a Recibir y Retirar, y a Conteo mientras está en marcha.
+- «Saca esto primero»: los lotes con existencia vencidos o próximos a caducar más urgentes, con «Retirar».
+- «Se está acabando»: los productos por debajo de su mínimo, primero los agotados, con «Recibir».
+- Último movimiento registrado.
+
+Cada bloque muestra hasta 3 elementos y enlaza a la lista completa. Si no hay nada que atender, se dice «Todo en orden».
 
 Todos los indicadores deben calcularse a partir de los datos almacenados.
 
@@ -1002,11 +996,11 @@ La primera versión tendrá las siguientes secciones:
 
 ## 9.1. Inicio
 
-- Indicadores generales.
-- Lotes próximos a caducar.
-- Lotes vencidos con existencia.
-- Productos con existencias bajas.
-- Movimientos recientes.
+- Buscador, Recibir y Retirar (y Conteo mientras está en marcha).
+- Lotes vencidos o próximos a caducar, los más urgentes primero.
+- Productos con existencias bajas, primero los agotados.
+- Último movimiento.
+- Aviso de copias atrasadas, solo para el administrador.
 
 ## 9.2. Productos
 
@@ -1026,7 +1020,9 @@ El registro y la edición requieren el rol de administrador o `puede_gestionar_c
 - Total en unidades base.
 - Existencia física y existencia disponible.
 - Consulta por lote.
-- Filtros por categoría y estado.
+- Filtros por categoría y estado, y filtros de un toque: Todos, Se acaban (bajo el mínimo), Por vencer (con lotes vencidos o próximos a caducar) y Agotados (sin existencia disponible).
+- En tablet y móvil, lista compacta: una fila por producto con la cantidad disponible y un aviso solo si hay algo que atender. Al tocarla se despliegan los lotes, Retirar y Recibir. En la PC sigue siendo una tabla.
+- Las cantidades se escriben como se dicen («3 cajas x20 y 7 fundas»); el nombre guardado de la presentación no cambia.
 - Filtros dinámicos: igual que en Productos (§9.2), Caducidad (§9.7) e Historial (§9.8), la lista se actualiza al escribir o al cambiar un filtro, sin recargar la página (el servidor sigue filtrando y paginando; el navegador solo reemplaza el bloque de resultados y mantiene el URL y el botón Atrás). La búsqueda de producto exige todas las palabras escritas, en cualquier orden y posición, en el nombre o la marca (sin distinguir mayúsculas ni tildes), y el código de barras sigue siendo exacto. Sin JavaScript queda el formulario con su botón.
 
 ## 9.4. Recepciones
@@ -1043,9 +1039,8 @@ Formulario para registrar:
 
 Formulario para registrar:
 - Producto.
-- Lote, en orden FEFO y con sus existencias por presentación.
-- Presentación.
-- Cantidad.
+- Lote, en orden FEFO y con sus existencias por presentación; se puede sacar de varios.
+- Cantidad de cada presentación del lote. Si faltan unidades sueltas, se indica qué se abrirá (ver §13, «Abrir caja y retirar en un solo paso»).
 - Motivo, de la lista cerrada.
 - Observación.
 
@@ -1058,12 +1053,9 @@ Permite, dentro de un mismo lote:
 
 ## 9.7. Caducidad
 
-Listado de lotes con existencia:
-- Vigentes.
-- Próximos a caducar.
-- Vencidos.
+Listado de lotes con existencia, agrupados por urgencia: ya vencidos, 7 días o menos, de 8 a 14 días, dentro del periodo de aviso y más adelante. Por defecto se muestran los vencidos y los próximos a caducar.
 
-Mostrar la fecha de cada lote y sus existencias por presentación.
+Mostrar la fecha de cada lote y sus existencias por presentación. «Retirar» lleva el lote elegido y, si está vencido, el motivo «Producto vencido».
 
 ## 9.8. Historial
 
@@ -1077,6 +1069,8 @@ Listado de movimientos con:
 - Usuario.
 - Motivo.
 - Observación.
+
+En tablet y móvil, cada línea es una frase («Luis retiró 2 fundas de Lenteja 500 g») con su fecha y su motivo; el lote y la observación se ven al abrir el movimiento.
 
 ## 9.9. Ajustes y reversiones
 
@@ -1490,12 +1484,12 @@ Resultado esperado:
 | Duración de la sesión inactiva | Confirmado | 120 minutos. |
 | Puerto local de Apache | Confirmado | 8080. |
 | Restricciones del catálogo que dependen del historial | Confirmado (Etapa 3) | Factor no modificable con movimientos, control de caducidad no modificable con lotes o movimientos, y presentación no desactivable con existencias. Implementadas con bloqueo de filas frente a las entradas; Casos 19 y 20 cubiertos. |
-| Abrir caja y retirar en un solo paso | Confirmado (Etapa 4) | En dos pasos con atajo: la salida muestra «Abrir / convertir» en cada lote y, tras la conversión, vuelve a la salida del mismo producto. |
+| Abrir caja y retirar en un solo paso | Confirmado (28-12-2026; sustituye lo decidido en la Etapa 4) | En una sola operación: si faltan unidades sueltas, la pantalla dice qué cajas se abrirán y, al confirmar, se registran la conversión y la salida juntas o ninguna. En el historial quedan como movimientos separados. Solo para completar unidades base; para reempaquetar sigue «Abrir / convertir». Revertir la salida devuelve las unidades sueltas, no cierra la caja. |
 | Forma de los ajustes | Confirmado (Etapa 4) | Por cantidad contada: la diferencia con lo registrado se calcula después de bloquear el lote. |
 | Registro de auditoría de las correcciones de lote | Opcional, aplazado | No se implementó en la Etapa 4. Si se necesita, una tabla con quién, cuándo, valor anterior y valor nuevo. |
 | Configuración del periodo de alerta | Confirmado (Etapa 5) | Pantalla /configuracion solo para el administrador, de 1 a 365 días; valor inicial 30. |
 | Aviso de caducidad en el menú | Confirmado (Etapa 5) | Contador de lotes vencidos o próximos a caducar con existencias, junto a «Caducidad». |
-| Panel principal | Confirmado (Etapa 6) | «Productos registrados» cuenta los activos; los movimientos recientes se ordenan por fecha de registro; el indicador «Bajo el mínimo» enlaza a un filtro del inventario. |
+| Panel principal | Confirmado (28-12-2026; sustituye lo decidido en la Etapa 6) | Lista de tareas sin contadores generales: se quitan productos registrados, con existencia y lotes activos. El último movimiento es el último registrado, aunque su fecha sea anterior. Con el conteo en marcha, lo que falta contar no sale en «Se está acabando». |
 | Copias en la nube o en disco externo | Aplazado (decisión del cliente) | Solo copias locales en `D:\Respaldos\Inventario`. `scripts/respaldo.ps1` tiene una lista de destinos: añadir otro es una línea. |
 | Copias de seguridad locales | Confirmado (Etapa 8) | Dos veces al día, cifradas, 30 días de retención, con aviso de la última copia en la aplicación (K1 a K3). |
 | Prueba de recuperación | Confirmado (Etapa 8) | `scripts\probar-restauracion.ps1` restaura la copia cifrada más reciente en una base temporal y compara con la real: resultado CORRECTO (Caso 10, 30-10-2026). |
@@ -1511,6 +1505,7 @@ Resultado esperado:
 | Conteo de la bodega desde la tablet | Confirmado (desplegado el 24-12-2026, con el conteo apagado); falta contar de verdad | Pantalla Conteo (§9.11), aprobada por el cliente para poder cargar el inventario sin ordenar ni listar todo antes. Convive con la carga por CSV. No se piden código de lote, costo, imagen ni existencias mínimas al contar; con la fecha ilegible, el producto se aparta. Un solo conteo abierto por producto, tokens contra el doble toque y bloqueo del producto, con pruebas de concurrencia en procesos reales. Diseño y plan en `docs/superpowers/`. |
 | Ventana para encender y apagar | Confirmado (en uso, también la copia previa) | Ventana «Inventario» en los iconos ocultos junto al reloj, aprobada por el cliente el 26-12-2026: estado de datos, programa y tablet, encender, apagar y abrir. Es `Inventario.exe`, en la carpeta principal y compilado en la propia PC por `scripts/instalar-control.ps1`; el instalador lo crea en las PC nuevas. Corre sin privilegios; los servicios los maneja `scripts/pausar-programa.ps1` con permiso de Windows cada vez. Desde el 28-12-2026, «Apagar todo» guarda antes una copia y no apaga si falla: los días 27 y 28 no hubo copias porque el programa ya estaba apagado a las 13:00 y a las 23:30. Ver `docs/OPERACION.md`. |
 | Buscar fotos en la web | Confirmado (código, 26-12-2026); falta usarlo con fotos reales | Apartado Imágenes (§9.12), aprobado por el cliente sobre una maqueta. Se eligió abrir Google Imágenes y pegar, y no un buscador integrado: Google cierra su servicio de búsqueda el 1-1-2027 y no admite clientes nuevos, y las condiciones de Brave prohíben guardar los resultados. Las fotos de internet suelen tener dueño: uso interno. Diseño en `docs/superpowers/specs/`. |
+| Uso diario con menos toques | Confirmado y hecho (28-12-2026) | Listas compactas y textos, Retirar en una pantalla, Inicio como lista de tareas y Caducidad por urgencia. Diseño en `docs/superpowers/specs/2026-12-28-uso-diario-design.md`. |
 | Ubicación dentro de la bodega | No confirmada | No implementar todavía. |
 | Notificaciones externas | Posterior | Solo alertas en pantalla. |
 

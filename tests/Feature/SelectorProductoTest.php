@@ -67,7 +67,7 @@ class SelectorProductoTest extends TestCase
         $retirar = $this->actingAs($this->usuario)->get(route('salidas.create'))->assertOk();
         $retirar->assertSee('Existencias:', false)
             ->assertSee('Sin existencias')
-            ->assertSee('24 Botella')
+            ->assertSee('24 botellas')
             ->assertSee('data-solo-existencias', false)
             ->assertSee('producto-agotado', false);
 

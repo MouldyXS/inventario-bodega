@@ -203,6 +203,32 @@ class ExistenciasService
     }
 
     /**
+     * Lotes con existencias de varios productos, en orden FEFO, para los listados.
+     *
+     * @param  list<int>  $productoIds
+     * @return EloquentCollection<int, Lote>
+     */
+    public function lotesDeProductos(array $productoIds): EloquentCollection
+    {
+        if ($productoIds === []) {
+            return new EloquentCollection;
+        }
+
+        $totales = DB::table('detalles_movimiento')
+            ->whereIn('producto_id', $productoIds)
+            ->selectRaw('lote_id, SUM(cantidad_base) AS existencia_base')
+            ->groupBy('lote_id')
+            ->havingRaw('SUM(cantidad_base) > 0');
+
+        return Lote::query()
+            ->joinSub($totales, 't', 't.lote_id', '=', 'lotes.id')
+            ->select('lotes.*', 't.existencia_base')
+            ->orderByRaw('lotes.fecha_caducidad IS NULL, lotes.fecha_caducidad, lotes.id')
+            ->withCasts(['existencia_base' => 'integer'])
+            ->get();
+    }
+
+    /**
      * Productos con su existencia física (todos los lotes) y disponible (sin
      * vencidos), en unidades base (§5.4, RF-10).
      *
@@ -240,30 +266,5 @@ class ExistenciasService
             ->where('productos.activo', true)
             ->whereNotNull('productos.stock_minimo')
             ->whereRaw('COALESCE(e.disponible, 0) < productos.stock_minimo');
-    }
-
-    /**
-     * Indicadores del panel principal (RF-10). Ninguno suma unidades de
-     * productos distintos.
-     *
-     * @return array{productos: int, productos_con_existencia: int, lotes_activos: int, proximos: int, vencidos: int, bajo_minimo: int}
-     */
-    public function indicadores(int $diasAlerta): array
-    {
-        $caducidad = $this->resumenCaducidad($diasAlerta);
-
-        return [
-            'productos' => Producto::where('activo', true)->count(),
-            'productos_con_existencia' => $this->consultaProductos()
-                ->where('productos.activo', true)
-                ->whereRaw('COALESCE(e.fisica, 0) > 0')
-                ->count(),
-            'lotes_activos' => DB::query()
-                ->fromSub(DB::table('detalles_movimiento')->select('lote_id')->groupBy('lote_id')->havingRaw('SUM(cantidad_base) > 0'), 'activos')
-                ->count(),
-            'proximos' => $caducidad['proximos'],
-            'vencidos' => $caducidad['vencidos'],
-            'bajo_minimo' => $this->consultaBajoMinimo()->count(),
-        ];
     }
 }

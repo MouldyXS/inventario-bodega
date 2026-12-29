@@ -11,7 +11,7 @@
     <p>
         En este lote:
         @forelse ($presentaciones->filter(fn ($p) => ($enLote[$p->id] ?? 0) !== 0) as $presentacion)
-            <span class="badge bg-body-secondary text-body border fs-6 fw-normal me-1">{{ $enLote[$presentacion->id] }} {{ $presentacion->nombre }}</span>
+            <span class="badge bg-body-secondary text-body border fs-6 fw-normal me-1">{{ $presentacion->cantidad($enLote[$presentacion->id]) }}</span>
         @empty
             <span class="text-body-secondary">sin existencias</span>
         @endforelse
@@ -37,7 +37,7 @@
                 <label for="presentacion_origen_id" class="form-label">De</label>
                 <select id="presentacion_origen_id" name="presentacion_origen_id" class="form-select form-select-lg @error('presentacion_origen_id') is-invalid @enderror">
                     @foreach ($presentaciones as $presentacion)
-                        <option value="{{ $presentacion->id }}" data-factor="{{ $presentacion->factor }}"
+                        <option value="{{ $presentacion->id }}" data-factor="{{ $presentacion->factor }}" data-singular="{{ $presentacion->unidades(1) }}" data-plural="{{ $presentacion->unidades() }}"
                                 @selected((int) old('presentacion_origen_id', $origenInicial) === $presentacion->id)>{{ $presentacion->nombre }}</option>
                     @endforeach
                 </select>
@@ -52,7 +52,7 @@
                 <label for="presentacion_destino_id" class="form-label">Convertir en</label>
                 <select id="presentacion_destino_id" name="presentacion_destino_id" class="form-select form-select-lg @error('presentacion_destino_id') is-invalid @enderror">
                     @foreach ($presentaciones->where('activo', true) as $presentacion)
-                        <option value="{{ $presentacion->id }}" data-factor="{{ $presentacion->factor }}"
+                        <option value="{{ $presentacion->id }}" data-factor="{{ $presentacion->factor }}" data-singular="{{ $presentacion->unidades(1) }}" data-plural="{{ $presentacion->unidades() }}"
                                 @selected((int) old('presentacion_destino_id', $destinoInicial) === $presentacion->id)>{{ $presentacion->nombre }}</option>
                     @endforeach
                 </select>
@@ -93,9 +93,10 @@
                 if (!opcionOrigen || !opcionDestino || !(n > 0)) { vista.textContent = ''; return; }
                 const base = n * Number(opcionOrigen.dataset.factor);
                 const resultado = base / Number(opcionDestino.dataset.factor);
+                const decir = (cuantas, opcion) => `${cuantas} ${cuantas === 1 ? opcion.dataset.singular : opcion.dataset.plural}`;
                 vista.textContent = Number.isInteger(resultado)
-                    ? `${n} ${opcionOrigen.text} → ${resultado} ${opcionDestino.text}`
-                    : `${n} ${opcionOrigen.text} no forman un número exacto de ${opcionDestino.text}`;
+                    ? `${decir(n, opcionOrigen)} → ${decir(resultado, opcionDestino)}`
+                    : `${decir(n, opcionOrigen)} no forman un número exacto de ${opcionDestino.dataset.plural}`;
             };
 
             [cantidad, origen, destino].forEach((campo) => campo.addEventListener('input', actualizar));

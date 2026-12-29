@@ -50,9 +50,9 @@
                             <span class="d-flex flex-wrap align-items-center gap-2 small mt-1">
                                 @include('compartido.estado', ['tipo' => $producto->conteo_estado->value])
                                 @if ($producto->conteo_estado === \App\Enums\EstadoConteo::AMedias)
-                                    <span>Anotado: {{ $conteo->total($producto->conteoAbierto, (string) $producto->presentacionBase?->nombre) }}</span>
+                                    <span>Anotado: {{ $conteo->total($producto->conteoAbierto, $producto->presentacionBase) }}</span>
                                 @elseif ($producto->ya_contado)
-                                    <span>{{ number_format($producto->existencia_fisica, 0, ',', '.') }} {{ $producto->presentacionBase?->nombre }}</span>
+                                    <span>{{ $producto->presentacionBase?->cantidad($producto->existencia_fisica) }}</span>
                                 @endif
                             </span>
                         </span>

@@ -60,7 +60,7 @@ class PresentacionController extends Controller
         return [
             'nombre.required' => 'Escribe el nombre de la presentación.',
             'nombre.unique' => 'Este producto ya tiene una presentación con ese nombre.',
-            'factor.required' => 'Indica cuántas unidades base contiene.',
+            'factor.required' => 'Indica cuántas unidades sueltas contiene.',
             'factor.integer' => 'El factor debe ser un número entero.',
             'factor.min' => 'El factor debe ser al menos 1.',
         ];

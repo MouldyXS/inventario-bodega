@@ -627,6 +627,268 @@ dl.bg-body {
     }
 }
 
+/*
+ * Listas compactas (`tabla-compacta`, junto a `tabla-apilable`): bajo 1024 px cada elemento es una fila con lo que
+ * hace falta para decidir, y toda la fila se toca. `solo-ancha` y `solo-estrecha` eligen qué se ve en cada tamaño.
+ */
+@media (min-width: 1024px) {
+    .solo-estrecha,
+    .fila-detalle {
+        display: none !important;
+    }
+}
+
+.celda-fecha {
+    white-space: nowrap;
+}
+
+.fila-notas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+}
+
+.fila-notas:empty {
+    display: none;
+}
+
+@media (max-width: 1023.98px) {
+    .solo-ancha {
+        display: none !important;
+    }
+
+    .tabla-compacta {
+        overflow: hidden;
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius-lg);
+        background: var(--bs-body-bg) !important;
+        box-shadow: var(--sombra-tarjeta);
+    }
+
+    .tabla-compacta thead {
+        display: none;
+    }
+
+    .tabla-compacta tr:not([hidden]) {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 4rem;
+        margin: 0;
+        padding: 0.5rem 1rem;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .tabla-compacta tr:not([hidden]) + tr:not([hidden]):not(.fila-detalle),
+    .tabla-compacta tr[hidden] + tr:not(.fila-detalle) {
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    .tabla-compacta td {
+        min-height: 0;
+        padding: 0;
+    }
+
+    .tabla-compacta td::before {
+        display: none;
+    }
+
+    .tabla-compacta td:first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .tabla-compacta .celda-fecha {
+        white-space: normal;
+    }
+
+    .tabla-compacta .fila-texto {
+        display: flex;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.1rem 1rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tabla-compacta .fila-texto > .small {
+        flex-basis: 100%;
+    }
+
+    .tabla-compacta td .small {
+        font-weight: 400;
+    }
+
+    .tabla-compacta .fila-enlace {
+        color: var(--bs-body-color);
+        text-decoration: none;
+    }
+
+    /* Toda la fila responde al toque; el foco del teclado también la rodea entera. */
+    .tabla-compacta .fila-enlace::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    .tabla-compacta .fila-enlace:focus-visible {
+        outline: none;
+    }
+
+    .tabla-compacta .fila-enlace:focus-visible::after {
+        outline: 3px solid var(--bs-link-color);
+        outline-offset: -3px;
+    }
+
+    .tabla-compacta .fila-cantidad {
+        flex: none;
+        text-align: right !important;
+        font-size: 0.9375rem;
+        color: var(--bs-secondary-color);
+    }
+
+    .tabla-compacta .fila-cantidad .fw-semibold {
+        font-size: 1.25rem;
+        color: var(--bs-body-color);
+    }
+
+    .tabla-compacta tr:has(> td > div .fila-enlace[aria-expanded='true']),
+    .tabla-compacta .fila-detalle:not([hidden]) {
+        background: var(--bs-tertiary-bg);
+    }
+
+    .tabla-compacta .fila-detalle:not([hidden]) {
+        padding: 0 1rem 1rem calc(1rem + 44px + 1rem);
+    }
+
+    .tabla-compacta .fila-detalle > td:last-child[data-etiqueta=''] {
+        font-weight: 400;
+        text-align: left !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .tabla-compacta .fila-detalle:not([hidden]) {
+        padding-left: 1rem;
+    }
+}
+
+/* Retirar: lotes que se tocan, cantidades y resultado. */
+.retirar {
+    max-width: 48rem;
+}
+
+.lote-opcion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    margin-bottom: 0.6rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+    cursor: pointer;
+}
+
+.lote-opcion .form-check-input {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+}
+
+.lote-opcion__texto {
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lote-opcion:has(:checked) {
+    border-color: var(--bs-primary);
+    background: rgba(var(--marca-rgb), 0.08);
+    box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.lote-opcion:has(:disabled) {
+    background: transparent;
+    border-style: dashed;
+    cursor: default;
+}
+
+.lote-opcion .form-check-input:checked {
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+/* Desactivado, el botón dice qué falta: tiene que leerse igual de bien. */
+.retirar [data-retirar-boton]:disabled {
+    background: #5c6675;
+    border-color: #5c6675;
+    color: #fff;
+    opacity: 1;
+}
+
+.lote-opcion .form-check-input:disabled {
+    opacity: 1;
+}
+
+.lote-opcion:has(:focus-visible) {
+    outline: 3px solid var(--bs-link-color);
+    outline-offset: 2px;
+}
+
+.fila-cantidad-lote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 0;
+}
+
+.fila-cantidad-lote + .fila-cantidad-lote {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.fila-cantidad-lote__campo {
+    width: 14rem;
+    max-width: 100%;
+}
+
+.enlace-toque {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 2.75rem;
+}
+
+.retirar summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.retirar summary::-webkit-details-marker {
+    display: none;
+}
+
+.salida-hecha {
+    max-width: 48rem;
+    padding: 1.75rem;
+}
+
+.salida-hecha__icono {
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: 0.75rem;
+    color: var(--estado-exito-texto);
+}
+
 /* Filtros: la búsqueda siempre a la vista; el resto, tras el botón «Filtros» en pantallas estrechas. */
 @media (min-width: 768px) {
     .filtros-extra.collapse,
@@ -897,6 +1159,10 @@ summary.btn::-webkit-details-marker {
     flex: 1 1 auto;
 }
 
+.segmentado--filtros .btn {
+    flex: 0 0 auto;
+}
+
 /* El motivo elegido lleva una marca además del color. */
 .segmentado .btn-check:checked + .btn::before {
     content: '✓';
@@ -1100,10 +1366,6 @@ form[data-filtro-dinamico] [hidden] {
     font-variant-numeric: tabular-nums;
 }
 
-.indicador:hover {
-    border-color: var(--marca);
-}
-
 /* El contorno secundario conserva contraste en ambos temas. */
 .btn-outline-secondary {
     --bs-btn-color: var(--bs-body-color);
@@ -1118,7 +1380,21 @@ form[data-filtro-dinamico] [hidden] {
     --bs-btn-disabled-border-color: var(--bs-border-color);
 }
 
-/* Accesos grandes del Inicio. */
+/* Inicio: buscar, los dos accesos de cada día y lo urgente, con su botón al lado. */
+.inicio-buscar {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 48rem;
+}
+
+.inicio-accesos {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 0.75rem;
+    max-width: 48rem;
+}
+
 .acceso-grande {
     display: flex;
     flex-direction: column;
@@ -1130,8 +1406,98 @@ form[data-filtro-dinamico] [hidden] {
     font-weight: 600;
 }
 
-.acceso-grande small {
-    font-weight: 400;
+.acceso-grande .icono {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.inicio-tareas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.lista-tareas {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+}
+
+.lista-tareas li {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 1rem;
+}
+
+.lista-tareas li + li {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.lista-tareas__texto {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lista-tareas__texto > a {
+    font-weight: 600;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.lista-tareas__texto > a:hover {
+    text-decoration: underline;
+}
+
+.enlace-lista {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+/* Caducidad: un título por urgencia; el color solo en lo vencido y en lo de esta semana. */
+.fila-grupo > th {
+    padding-top: 1.25rem;
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+    border-bottom: 2px solid var(--bs-border-color);
+}
+
+.fila-grupo--vencido > th {
+    border-bottom-color: var(--estado-peligro-texto);
+}
+
+.fila-grupo--esta_semana > th {
+    border-bottom-color: var(--estado-aviso-texto);
+}
+
+@media (max-width: 1023.98px) {
+    .tabla-compacta tr.fila-grupo:not([hidden]) {
+        min-height: 0;
+        padding: 0;
+    }
+
+    .tabla-compacta .fila-grupo > th {
+        flex: 1;
+        padding: 0.9rem 1rem 0.5rem;
+    }
+
+    .tabla-compacta tr.fila-grupo + tr:not([hidden]):not(.fila-detalle) {
+        border-top: 0;
+    }
+
+    /* El botón queda por encima del enlace que cubre la fila. */
+    .tabla-compacta .fila-accion {
+        position: relative;
+        z-index: 1;
+        flex: none;
+    }
 }
 
 /* Pantallas táctiles (tablet de la bodega): objetivos de al menos 44 px. */

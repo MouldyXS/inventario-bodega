@@ -72,7 +72,7 @@ class ConteoController extends Controller
             // Contado y sin «Encontré más» abierto: no hay nada que anotar.
             'anotando' => $abierto !== null || ! $yaContado,
             'existencia' => $existencias->consultaProductos()->whereKey($producto->id)->sole()->existencia_fisica,
-            'total' => $abierto?->anotaciones->isNotEmpty() ? $conteo->total($abierto, (string) $producto->presentacionBase?->nombre) : null,
+            'total' => $abierto?->anotaciones->isNotEmpty() ? $conteo->total($abierto, $producto->presentacionBase) : null,
             'token' => $this->token($request),
         ]);
     }
@@ -90,7 +90,7 @@ class ConteoController extends Controller
         );
 
         return redirect()->route('conteo.show', $producto)
-            ->with('status', "Anotado: {$anotacion->cantidad} {$anotacion->presentacion->nombre}.")
+            ->with('status', "Anotado: {$anotacion->presentacion->cantidad($anotacion->cantidad)}.")
             // La siguiente anotación suele ser igual salvo en la cantidad.
             ->with('anterior', ['presentacion_id' => $anotacion->presentacion_id, 'fecha_caducidad' => $anotacion->fecha_caducidad?->toDateString()]);
     }
@@ -126,7 +126,7 @@ class ConteoController extends Controller
             'producto' => $producto->load(['categoria', 'presentacionBase']),
             'abierto' => $abierto,
             'lineas' => $abierto === null ? collect() : $conteo->agrupado($abierto),
-            'total' => $abierto?->anotaciones->isNotEmpty() ? $conteo->total($abierto, (string) $producto->presentacionBase?->nombre) : null,
+            'total' => $abierto?->anotaciones->isNotEmpty() ? $conteo->total($abierto, $producto->presentacionBase) : null,
             'huella' => $conteo->huella($abierto),
             // Regla 9: hubo movimientos por otra vía durante el primer conteo.
             'pedirAdicional' => $yaContado && ! $abierto->adicional && $abierto->anotaciones->isNotEmpty(),

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Ramsey\Uuid\Uuid;
 
 /**
  * Único código que escribe movimientos (Requerimientos §5.6 y §6.2).
@@ -91,7 +92,14 @@ class InventarioService
      * RF-06 y RF-07. Cada línea: lote_id, presentacion_id, cantidad (positiva,
      * la que sale). De un lote vencido solo se sale con motivo "vencido" o "dañado".
      *
+     * Con $aperturas (lista de lote_id, presentacion_id y cantidad; vacía si no se
+     * abre nada) se abren en la misma transacción las cajas que falten para completar
+     * unidades sueltas. Es lo que el usuario vio y confirmó: si después de bloquear el
+     * lote hace falta otra cosa, no se registra nada y se pide confirmarlo de nuevo.
+     * Con null no se abre nada.
+     *
      * @param  list<array<string, mixed>>  $lineas
+     * @param  list<array<string, mixed>>|null  $aperturas
      */
     public function registrarSalida(
         User $usuario,
@@ -101,10 +109,11 @@ class InventarioService
         MotivoMovimiento $motivo,
         array $lineas,
         ?string $observacion = null,
+        ?array $aperturas = null,
     ): ResultadoMovimiento {
         $tipo = TipoMovimiento::Salida;
 
-        return $this->ejecutar($usuario, $token, $tipo, function () use ($usuario, $token, $producto, $fecha, $motivo, $lineas, $observacion, $tipo) {
+        return $this->ejecutar($usuario, $token, $tipo, function () use ($usuario, $token, $producto, $fecha, $motivo, $lineas, $observacion, $aperturas, $tipo) {
             $this->validarCabecera($tipo, $motivo, $fecha, $observacion);
             $lineas = $this->normalizarLineasConLote($lineas, 'cantidad', minimo: 1);
 
@@ -138,6 +147,11 @@ class InventarioService
             }
 
             $this->lanzarSiHayErrores($errores);
+
+            if ($aperturas !== null) {
+                $this->abrirParaSalida($usuario, $token, $fecha, $producto, $lotes, $detalles, $aperturas);
+            }
+
             $this->validarSinNegativos($detalles, $lotes, $presentaciones);
 
             return $this->guardar($tipo, $motivo, $usuario, $token, $fecha, $observacion, $producto, $detalles);
@@ -190,14 +204,11 @@ class InventarioService
 
             if ($unidadesBase % $destino->factor !== 0) {
                 throw ValidationException::withMessages([
-                    'cantidad' => "{$cantidadOrigen} {$origen->nombre} son {$unidadesBase} unidades base: no forman un número exacto de {$destino->nombre} ({$destino->factor} cada una).",
+                    'cantidad' => "{$origen->cantidad($cantidadOrigen)}: {$unidadesBase} unidades en total, que no forman un número exacto de {$destino->unidades()} ({$destino->factor} por cada {$destino->unidades(1)}).",
                 ]);
             }
 
-            $detalles = [
-                ['lote_id' => $lote->id, 'presentacion_id' => $origen->id, 'cantidad' => -$cantidadOrigen, 'factor' => $origen->factor, 'campo' => 'cantidad'],
-                ['lote_id' => $lote->id, 'presentacion_id' => $destino->id, 'cantidad' => intdiv($unidadesBase, $destino->factor), 'factor' => $destino->factor, 'campo' => 'cantidad'],
-            ];
+            $detalles = $this->detallesConversion($lote->id, $origen, $cantidadOrigen, $destino);
 
             $this->validarSinNegativos($detalles, $lotes, $presentaciones);
 
@@ -388,6 +399,13 @@ class InventarioService
 
         try {
             $movimiento = DB::transaction(fn () => $operacion(), self::INTENTOS_TRANSACCION);
+        } catch (ValidationException $e) {
+            // Doble toque: mientras este envío esperaba el bloqueo, el otro ya registró lo mismo.
+            if ($reenvio = $this->reenvio($token, $usuario, $tipo)) {
+                return $reenvio;
+            }
+
+            throw $e;
         } catch (UniqueConstraintViolationException $e) {
             if ($this->esIndice($e, 'movimientos_token_unique') && $reenvio = $this->reenvio($token, $usuario, $tipo)) {
                 return $reenvio;
@@ -420,6 +438,100 @@ class InventarioService
         }
 
         return new ResultadoMovimiento($existente->load('detalles'), true);
+    }
+
+    /**
+     * Conversiones que se registraron junto con una salida para completar unidades sueltas.
+     *
+     * @return Collection<int, Movimiento>
+     */
+    public function aperturasDe(Movimiento $salida): Collection
+    {
+        $lotes = $salida->detalles->pluck('lote_id')->unique();
+        $presentaciones = Presentacion::where('producto_id', $salida->detalles->first()->producto_id)->where('es_base', false)->pluck('id');
+        $tokens = $lotes->crossJoin($presentaciones)->map(fn (array $par) => $this->tokenApertura($salida->token, ...$par));
+
+        return Movimiento::whereIn('token', $tokens)->with('detalles.presentacion')->orderBy('id')->get();
+    }
+
+    /**
+     * Abre, dentro de la transacción de la salida, lo que falte de cada lote. Cada
+     * apertura es una conversión normal, con un token propio derivado del de la salida.
+     *
+     * @param  Collection<int, Lote>  $lotes
+     * @param  list<array{lote_id: int, presentacion_id: int, cantidad: int, factor: int, campo: string}>  $detalles
+     * @param  list<array<string, mixed>>  $confirmadas
+     */
+    private function abrirParaSalida(User $usuario, string $token, CarbonInterface $fecha, Producto $producto, Collection $lotes, array $detalles, array $confirmadas): void
+    {
+        $presentaciones = Presentacion::where('producto_id', $producto->id)->orderBy('id')->sharedLock()->get()->keyBy('id');
+        $base = $presentaciones->firstWhere('es_base', true);
+        $enLotes = $this->existencias->porPresentacionDeLotes($lotes->keys()->all());
+        $errores = [];
+        $plan = [];
+
+        foreach (collect($detalles)->groupBy('lote_id') as $loteId => $lineas) {
+            $saldos = $enLotes->get($loteId, collect())->pluck('cantidad', 'presentacion_id')->all();
+            $retiros = $lineas->groupBy('presentacion_id')->map(fn (Collection $grupo) => -$grupo->sum('cantidad'))->all();
+            $abrir = PlanApertura::calcular($saldos, $presentaciones->pluck('factor', 'id')->all(), $base->id, $retiros);
+
+            if ($abrir === null) {
+                $total = collect($saldos)->map(fn (int $cantidad, int $id) => $cantidad * $presentaciones[$id]->factor)->sum();
+                $errores[$lineas->firstWhere('presentacion_id', $base->id)['campo']] = "No alcanza: en el lote {$lotes[$loteId]->etiqueta()} hay {$base->cantidad($total)} en total.";
+
+                continue;
+            }
+
+            foreach ($abrir as $presentacionId => $cantidad) {
+                $plan["$loteId|$presentacionId"] = $cantidad;
+            }
+        }
+
+        $this->lanzarSiHayErrores($errores);
+
+        $vistas = [];
+        foreach ($confirmadas as $apertura) {
+            $vistas[((int) ($apertura['lote_id'] ?? 0)).'|'.((int) ($apertura['presentacion_id'] ?? 0))] = (int) ($apertura['cantidad'] ?? 0);
+        }
+
+        ksort($plan);
+        ksort($vistas);
+
+        if ($plan !== $vistas) {
+            $abrir = collect($plan)->map(function (int $cantidad, string $clave) use ($lotes, $presentaciones) {
+                [$loteId, $presentacionId] = explode('|', $clave);
+
+                return "{$presentaciones[$presentacionId]->cantidad($cantidad)} del lote {$lotes[$loteId]->etiqueta()}";
+            })->join(', ', ' y ');
+
+            throw ValidationException::withMessages(['aperturas' => $abrir === ''
+                ? 'Las existencias acaban de cambiar y ya no hace falta abrir nada. Todavía no se registró: revísalo y vuelve a pulsar el botón.'
+                : "Para completar esa cantidad hay que abrir {$abrir}. Todavía no se registró: revísalo y vuelve a pulsar el botón."]);
+        }
+
+        foreach ($plan as $clave => $cantidad) {
+            [$loteId, $presentacionId] = array_map('intval', explode('|', $clave));
+
+            $this->guardar(TipoMovimiento::Conversion, null, $usuario, $this->tokenApertura($token, $loteId, $presentacionId), $fecha,
+                'Abierto para completar una salida.', $producto,
+                $this->detallesConversion($loteId, $presentaciones[$presentacionId], $cantidad, $base));
+        }
+    }
+
+    private function tokenApertura(string $token, int $loteId, int $presentacionId): string
+    {
+        return Uuid::uuid5($token, "apertura-$loteId-$presentacionId")->toString();
+    }
+
+    /**
+     * @return list<array{lote_id: int, presentacion_id: int, cantidad: int, factor: int, campo: string}>
+     */
+    private function detallesConversion(int $loteId, Presentacion $origen, int $cantidad, Presentacion $destino): array
+    {
+        return [
+            ['lote_id' => $loteId, 'presentacion_id' => $origen->id, 'cantidad' => -$cantidad, 'factor' => $origen->factor, 'campo' => 'cantidad'],
+            ['lote_id' => $loteId, 'presentacion_id' => $destino->id, 'cantidad' => intdiv($cantidad * $origen->factor, $destino->factor), 'factor' => $destino->factor, 'campo' => 'cantidad'],
+        ];
     }
 
     /**
@@ -515,7 +627,10 @@ class InventarioService
 
             if ($saldo + $variacion < 0) {
                 [$loteId, $presentacionId] = explode('|', $clave);
-                $errores[$campos[$clave]] ??= "Solo hay {$saldo} {$presentaciones[$presentacionId]->nombre} en el lote {$lotes[$loteId]->etiqueta()}.";
+                $presentacion = $presentaciones[$presentacionId];
+                $errores[$campos[$clave]] ??= $saldo === 0
+                    ? "No hay {$presentacion->unidades()} en el lote {$lotes[$loteId]->etiqueta()}."
+                    : "Solo hay {$presentacion->cantidad($saldo)} en el lote {$lotes[$loteId]->etiqueta()}.";
             }
         }
 

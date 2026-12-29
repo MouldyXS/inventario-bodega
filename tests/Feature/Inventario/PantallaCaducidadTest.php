@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Inventario;
 
+use App\Models\Lote;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,7 +29,7 @@ class PantallaCaducidadTest extends TestCase
     {
         $this->actingAs($this->usuario)->get(route('caducidad.index'))
             ->assertOk()
-            ->assertSeeInOrder(['VIEJO', 'Vencido', 'Venció hace 10 días', '4 Botella', 'PRONTO', 'Próximo a caducar', 'Faltan 11 días', '2 Caja x12', 'Total: 24 Botella'])
+            ->assertSeeInOrder(['Ya venció', '4 botellas, lote VIEJO', 'Venció hace 10 días', 'Vence en 8 a 14 días', '2 cajas x12, lote PRONTO', 'Vence en 11 días'])
             ->assertDontSee('LEJANO');
     }
 
@@ -44,13 +45,33 @@ class PantallaCaducidadTest extends TestCase
             ->assertDontSee('PRONTO');
 
         $this->actingAs($this->usuario)->get(route('caducidad.index', ['estado' => 'todos', 'q' => 'fideos']))
-            ->assertSee('No hay lotes con existencias en este estado.');
+            ->assertSee('No hay lotes que coincidan.');
+    }
+
+    public function test_agrupa_por_urgencia_y_solo_colorea_lo_vencido_y_lo_de_esta_semana(): void
+    {
+        foreach (['HOY' => '2026-10-30', 'SIETE' => '2026-11-06', 'OCHO' => '2026-11-07', 'CATORCE' => '2026-11-13', 'QUINCE' => '2026-11-14', 'TREINTA' => '2026-11-29', 'MAS' => '2026-11-30'] as $codigo => $fecha) {
+            $this->recibir($this->botella, 1, $codigo, $fecha);
+        }
+
+        $html = $this->actingAs($this->usuario)->get(route('caducidad.index', ['estado' => 'todos']))
+            ->assertSeeInOrder([
+                'Ya venció', 'VIEJO',
+                'Vence en 7 días o menos', 'HOY', 'Vence hoy', 'SIETE', 'Vence en 7 días',
+                'Vence en 8 a 14 días', 'OCHO', 'PRONTO', 'CATORCE',
+                'Vence en 15 a 30 días', 'QUINCE', 'TREINTA',
+                'Más adelante', 'MAS', 'LEJANO',
+            ])->getContent();
+
+        // Cada lote dice cuándo vence en la fila de la tablet y en la de la PC: 1 vencido y 2 de esta semana.
+        $this->assertSame(2, substr_count($html, 'estado estado--peligro'));
+        $this->assertSame(4, substr_count($html, 'estado estado--aviso'));
     }
 
     public function test_desde_un_lote_vencido_la_salida_llega_con_motivo_vencido(): void
     {
         $this->actingAs($this->usuario)->get(route('caducidad.index'))
-            ->assertSee(route('salidas.create', ['producto' => $this->aceite->id, 'motivo' => 'vencido']));
+            ->assertSee(route('salidas.create', ['producto' => $this->aceite->id, 'lote' => Lote::where('codigo_lote', 'VIEJO')->value('id'), 'motivo' => 'vencido']));
 
         // El motivo es un grupo de botones (radios con name="motivo"): el elegido va marcado.
         $elegido = fn (string $html, string $valor) => preg_match('/<input type="radio"[^>]*name="motivo"[^>]*value="'.$valor.'"[^>]*\schecked/', $html) === 1;

@@ -1,5 +1,6 @@
 import './bootstrap';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import './retirar';
 
 // Tema: 'automatico' (sigue al sistema, también si cambia con la página abierta),
 // 'claro' u 'oscuro'. La preferencia se guarda en localStorage; si no está
@@ -293,6 +294,41 @@ document.querySelectorAll('[data-selector-producto]').forEach((selector) => {
     filtrar();
 });
 
+// Listas compactas: en tablet y móvil, tocar un producto despliega sus lotes y acciones en vez de cambiar de página.
+// En la PC, con Ctrl/clic central o sin este script, el enlace lleva a las existencias del producto.
+const pantallaEstrecha = window.matchMedia('(max-width: 1023.98px)');
+
+const prepararDesplegables = (raiz) => {
+    raiz.querySelectorAll('[data-despliega]').forEach((enlace) => {
+        const detalle = document.getElementById(enlace.dataset.despliega);
+
+        if (pantallaEstrecha.matches) {
+            enlace.setAttribute('aria-expanded', String(!detalle.hidden));
+            enlace.setAttribute('aria-controls', detalle.id);
+        } else {
+            enlace.removeAttribute('aria-expanded');
+            enlace.removeAttribute('aria-controls');
+        }
+    });
+};
+
+prepararDesplegables(document);
+pantallaEstrecha.addEventListener('change', () => prepararDesplegables(document));
+
+document.addEventListener('click', (evento) => {
+    const enlace = evento.target.closest('[data-despliega]');
+
+    if (!enlace || !pantallaEstrecha.matches || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+        return;
+    }
+
+    evento.preventDefault();
+
+    const detalle = document.getElementById(enlace.dataset.despliega);
+    detalle.hidden = !detalle.hidden;
+    enlace.setAttribute('aria-expanded', String(!detalle.hidden));
+});
+
 // Listados con filtro dinámico (Inventario, Productos, Caducidad e Historial): el formulario no se vuelve
 // a pintar; al cambiar un filtro se pide el mismo URL con la cabecera X-Fragmento y el servidor devuelve solo
 // el bloque de resultados (@fragment('resultados')). Sin este script queda el formulario GET de siempre.
@@ -394,6 +430,7 @@ document.querySelectorAll('[data-filtro-dinamico]').forEach((formulario) => {
             }
 
             destino.innerHTML = await respuesta.text();
+            prepararDesplegables(destino);
 
             if (actual !== secuencia) {
                 return;

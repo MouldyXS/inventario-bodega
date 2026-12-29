@@ -121,7 +121,7 @@ class PantallasRestantesTest extends TestCase
         $this->assertStringContainsString('class="cabecera-producto', $html);
         $this->assertStringContainsString('tabla-apilable" role="table"', $html);
         $this->assertStringContainsString('Lotes del producto, con la caducidad más próxima primero', $html);
-        foreach (['Caducidad', 'Existencias', 'Total ('.$this->botella->nombre.')', 'Recepciones'] as $etiqueta) {
+        foreach (['Caducidad', 'Existencias', 'Total (botellas)', 'Recepciones'] as $etiqueta) {
             $this->assertStringContainsString('data-etiqueta="'.$etiqueta.'"', $html);
         }
         $this->assertStringContainsString(route('conversiones.create', $this->lote), $html);

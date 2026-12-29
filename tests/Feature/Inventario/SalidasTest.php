@@ -53,7 +53,7 @@ class SalidasTest extends TestCase
 
         $this->assertErrorEn('lineas.0.cantidad', fn () => $this->salida(
             [['lote_id' => $lote->id, 'presentacion_id' => $this->botella->id, 'cantidad' => 11]],
-        ), 'Solo hay 10 Botella en el lote L1');
+        ), 'Solo hay 10 botellas en el lote L1');
 
         $this->assertSame(10, $this->existencia($lote, $this->botella));
         $this->assertSame(1, Movimiento::count());
@@ -66,7 +66,7 @@ class SalidasTest extends TestCase
 
         $this->assertErrorEn('lineas.0.cantidad', fn () => $this->salida(
             [['lote_id' => $lote->id, 'presentacion_id' => $this->botella->id, 'cantidad' => 3]],
-        ), 'Solo hay 0 Botella');
+        ), 'No hay botellas en el lote');
 
         $this->assertSame(108, $this->existenciaBase($lote));
     }

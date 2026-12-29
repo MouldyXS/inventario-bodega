@@ -249,7 +249,7 @@ class CatalogoService
     private function generarImagenes(int $productoId, string $version, string $ruta): array
     {
         if (! $this->gdDisponible()) {
-            throw ValidationException::withMessages(['imagen' => 'El servidor no puede procesar imágenes: falta la extensión GD con WebP (ver docs/OPERACION.md).']);
+            throw ValidationException::withMessages(['imagen' => 'El programa todavía no está preparado para guardar fotos. Avisa al administrador.']);
         }
 
         // getimagesize() solo lee la cabecera: tamaño y tipo sin decodificar.

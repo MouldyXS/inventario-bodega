@@ -153,10 +153,10 @@ class PantallasInventarioTest extends TestCase
 
         $this->actingAs($this->encargado)->get(route('inventario.index'))
             ->assertOk()
-            ->assertSeeInOrder([$this->aceite->nombre, 'Bajo mínimo', '120', '125']);
+            ->assertSeeInOrder([$this->aceite->nombre, 'Tiene vencidos', 'Mínimo 200', '120', '125']);
 
         $this->actingAs($this->encargado)->get(route('inventario.show', $this->aceite))
             ->assertOk()
-            ->assertSeeInOrder(['VIEJO', 'Vencido', 'L1', '10 Caja x12', '120']);
+            ->assertSeeInOrder(['VIEJO', 'Vencido', 'L1', '10 cajas x12', '120']);
     }
 }

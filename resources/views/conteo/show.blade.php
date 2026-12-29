@@ -14,7 +14,7 @@
     @if (! $anotando)
         <div class="card card-body mb-3" style="max-width: 48rem">
             <div class="small text-body-secondary">Registrado en el inventario</div>
-            <div class="fs-4 fw-semibold mb-2">{{ number_format($existencia, 0, ',', '.') }} <span class="fs-6 fw-normal">{{ $base?->nombre }}</span></div>
+            <div class="fs-4 fw-semibold mb-2">{{ number_format($existencia, 0, ',', '.') }} <span class="fs-6 fw-normal">{{ $base?->unidades($existencia) }}</span></div>
             <a href="{{ route('inventario.show', $producto) }}">Ver lotes y caducidades</a>
         </div>
         <p class="mb-2">¿Apareció más en otro rincón?</p>
@@ -26,7 +26,7 @@
     @else
         @if ($abierto?->adicional)
             <div class="alert alert-warning" style="max-width: 48rem">
-                Ya hay <strong>{{ number_format($existencia, 0, ',', '.') }} {{ $base?->nombre }}</strong> registradas. Anota <strong>solo</strong> lo que no se había contado.
+                Ya hay <strong>{{ $base?->cantidad($existencia) }}</strong> registradas. Anota <strong>solo</strong> lo que no se había contado.
             </div>
         @endif
 
@@ -86,7 +86,7 @@
                         <li class="list-group-item d-flex align-items-center gap-3">
                             <span class="fs-4 fw-semibold text-end" style="min-width: 3.5rem">{{ number_format($anotacion->cantidad, 0, ',', '.') }}</span>
                             <span class="flex-grow-1 min-w-0">
-                                <span class="d-block fw-semibold nombre-producto">{{ $anotacion->presentacion->nombre }}</span>
+                                <span class="d-block fw-semibold nombre-producto">{{ $anotacion->presentacion->unidades($anotacion->cantidad) }}</span>
                                 <span class="d-block small text-body-secondary">
                                     {{ $anotacion->fecha_caducidad ? 'vence '.$anotacion->fecha_caducidad->format('d/m/Y') : 'sin caducidad' }}
                                     · {{ $anotacion->usuario->name }} {{ $anotacion->created_at->isToday() ? $anotacion->created_at->format('H:i') : $anotacion->created_at->format('d/m H:i') }}
@@ -98,7 +98,7 @@
                             <form method="POST" action="{{ route('conteo.quitar', [$producto, $anotacion->id]) }}" data-un-envio>
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger" aria-label="Quitar {{ $anotacion->cantidad }} {{ $anotacion->presentacion->nombre }}">Quitar</button>
+                                <button type="submit" class="btn btn-outline-danger" aria-label="Quitar {{ $anotacion->presentacion->cantidad($anotacion->cantidad) }}">Quitar</button>
                             </form>
                         </li>
                     @endforeach

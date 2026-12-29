@@ -70,7 +70,7 @@ class ConteoServiceTest extends TestCase
 
         $this->assertSame(EstadoConteo::AMedias, $this->conteo->estado($this->aceite));
         $this->assertSame(0, $this->fisica());
-        $this->assertSame('5 Caja x12 y 5 Botella (65 Botella en total)', $this->conteo->total($this->conteo->conteoAbierto($this->aceite), 'Botella'));
+        $this->assertSame('5 cajas x12 y 5 botellas (65 botellas en total)', $this->conteo->total($this->conteo->conteoAbierto($this->aceite), $this->aceite->presentacionBase));
 
         $conteo = $this->terminar();
 

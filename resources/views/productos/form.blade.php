@@ -100,7 +100,7 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
-                    <label for="stock_minimo" class="form-label">Existencias mínimas <span class="text-body-secondary">(opcional, en unidades base)</span></label>
+                    <label for="stock_minimo" class="form-label">Existencias mínimas <span class="text-body-secondary">(opcional, en unidades sueltas)</span></label>
                     <input type="number" id="stock_minimo" name="stock_minimo" min="0" step="1"
                            value="{{ old('stock_minimo', $producto->stock_minimo) }}"
                            class="form-control @error('stock_minimo') is-invalid @enderror">

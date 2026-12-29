@@ -17,7 +17,7 @@ Ten preparado:
 
 ## 1. Preparar el kit (en el PC de desarrollo)
 
-Los cambios tienen que estar confirmados en Git; si no, el script se detiene. Los instaladores de los demás programas deben estar en Descargas: si falta alguno, dice cuál y de dónde bajarlo. Equivale a `scripts\preparar-kit.ps1`.
+Los cambios tienen que estar confirmados en Git; si no, el script se detiene. Los instaladores de los demás programas deben estar en Descargas: si falta alguno, dice cuál y de dónde bajarlo. El kit lleva también la guía de uso en PDF, si existe `docs\GUIA_DE_USO.pdf`. Equivale a `scripts\preparar-kit.ps1`.
 
 La opción **2** (`scripts\empaquetar.ps1`) arma solo el inventario, para actualizar una PC que ya lo tiene. Deja en Documentos:
 

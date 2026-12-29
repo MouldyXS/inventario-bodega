@@ -101,18 +101,18 @@ class RespaldoEstadoTest extends TestCase
     public function test_el_panel_avisa_solo_al_administrador_y_solo_si_hace_falta(): void
     {
         $this->actingAs(User::factory()->admin()->create())->get(route('inicio'))
-            ->assertSee('No hay copias de seguridad registradas');
+            ->assertSee('Todavía no están activadas');
         $this->actingAs(User::factory()->create())->get(route('inicio'))
             ->assertDontSee('Copias de seguridad');
 
         $this->escribir();
         $this->actingAs(User::factory()->admin()->create())->get(route('inicio'))
-            ->assertDontSee('Copias de seguridad:');
+            ->assertDontSee('Copias de seguridad');
 
         $this->escribir(['ultimo_ok' => '2026-10-20T00:00:00.0000000-05:00']);
         $this->actingAs(User::factory()->admin()->create())->get(route('inicio'))
-            ->assertSee('Copias de seguridad:')
-            ->assertSee('hace más de 36 horas');
+            ->assertSee('Copias de seguridad')
+            ->assertSee('La última es del 20/10/2026');
     }
 
     public function test_configuracion_muestra_el_estado_de_las_copias(): void

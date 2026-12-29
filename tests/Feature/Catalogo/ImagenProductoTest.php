@@ -415,7 +415,7 @@ class ImagenProductoTest extends TestCase
             $this->servicio(['gd' => false])->cambiarImagen($this->admin, $this->producto, UploadedFile::fake()->create('a.jpg', 10, 'image/jpeg'));
             $this->fail('Se esperaba un error de validación.');
         } catch (ValidationException $e) {
-            $this->assertStringContainsString('GD', $e->errors()['imagen'][0]);
+            $this->assertStringContainsString('no está preparado para guardar fotos', $e->errors()['imagen'][0]);
         }
     }
 
