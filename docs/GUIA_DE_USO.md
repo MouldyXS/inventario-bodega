@@ -144,6 +144,20 @@ El sistema no permite borrar movimientos. Avisa a un administrador (o a quien te
 
 Además de todo lo anterior:
 
+## Encender y apagar desde el computador
+
+El sistema se enciende solo al prender el computador donde está instalado. La ventana **Inventario** sirve para apagarlo cuando necesites el computador para otra cosa, y para volver a encenderlo. Ábrela con el icono **Inventario** del escritorio, o con la caja que hay junto al reloj (en la flecha **^**).
+
+![Ventana Inventario](img/guia/13-ventana-inventario.webp)
+
+- **Abrir el inventario:** entra al sistema en el navegador.
+- **Apagar todo:** guarda una copia de seguridad y después apaga. La tablet se queda sin acceso. No se borra nada.
+- **Encender todo:** lo vuelve a poner en marcha. Reiniciar el computador hace lo mismo.
+- **Última copia:** cuándo se guardó la última copia buena. En amarillo, tiene más de 36 horas.
+- **Salir** cierra la ventana sin apagar el sistema; la **X** solo la esconde junto al reloj.
+
+Al encender o apagar, Windows pide permiso a nombre de «Windows PowerShell»: acepta. Si la copia falla no se apaga nada, y puedes elegir **Reintentar** o **Apagar igual**.
+
 ## Catálogo: categorías, productos y presentaciones
 
 - **Categorías:** crea y edita las categorías desde **Categorías**.
@@ -209,7 +223,7 @@ En **Usuarios** puedes crear cuentas y editarlas:
 
 - **Conteo de la bodega:** **Empezar conteo** añade «Conteo» al menú; **Cerrar conteo** lo quita y todo vuelve a funcionar como siempre. No se puede cerrar mientras haya productos a medias: se muestran cuáles son.
 - **Periodo de alerta de caducidad:** cuántos días antes de vencer un lote pasa a «Próximo a caducar» (de 1 a 365; por defecto 30).
-- **Copias de seguridad:** solo informa; se hacen dos veces al día.
+- **Copias de seguridad:** solo informa; se hacen a las 13:00 y a las 23:30 si el sistema está encendido, y también al pulsar **Apagar todo**.
 - **Imágenes de productos:** muestra si el servidor está listo para guardarlas.
 
 ## Carga inicial de existencias
@@ -240,7 +254,8 @@ Si el archivo tiene errores, se listan y no se guarda nada; corrige y vuelve a s
 
 | Qué pasa | Qué hacer |
 |---|---|
-| La tablet no abre el sistema | Comprueba que tiene Internet y que Tailscale está conectado; si sigue igual, mira «Si el PC está apagado o no hay Internet» en [OPERACION.md](OPERACION.md). |
+| La tablet no abre el sistema | Mira en el computador que la ventana **Inventario** diga «Encendido»; si no, pulsa **Encender todo**. Comprueba también que la tablet tiene Internet y que Tailscale está conectado; si sigue igual, mira «Si el PC está apagado o no hay Internet» en [OPERACION.md](OPERACION.md). |
+| La ventana dice «Encendido, sin tablet» | Pulsa **Encender todo**: conecta la tablet. |
 | «El correo o la contraseña no son correctos» | Revisa mayúsculas con el botón **Mostrar**. Si no la recuerdas, pide al administrador que te cree una nueva. |
 | Me sacó del sistema | La sesión caduca tras 2 horas sin actividad; vuelve a entrar. Nada de lo ya guardado se pierde. |
 | No puedo retirar tanto como quiero | Solo hay en el lote lo que muestra la columna **Existencias**. |
