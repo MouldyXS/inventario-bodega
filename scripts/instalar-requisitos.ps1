@@ -3,7 +3,7 @@
     Instala desde el kit (memoria USB) los programas que necesita el inventario en una PC nueva.
 
 .DESCRIPTION
-    Lo arma scripts\preparar-kit.ps1. En la PC nueva: doble clic en instalar-requisitos.cmd, o en
+    Lo arma scripts\preparar-kit.ps1. En la PC nueva: doble clic en INSTALAR.cmd, o en
     PowerShell COMO ADMINISTRADOR:
 
         powershell -ExecutionPolicy Bypass -File <kit>\instalar-requisitos.ps1
@@ -12,7 +12,7 @@
 
     Instala, saltando lo que ya esté: Visual C++, PHP en C:\php, Apache en C:\Apache24 (sin servicio: lo
     crea el instalador del programa), MySQL 8.4 (servicio MySQL84), 7-Zip y Tailscale. No usa internet.
-    Después hay que ejecutar inventario-instalador-*.exe.
+    Al terminar abre inventario-instalador-*.exe, que instala el programa.
     Compatible con Windows PowerShell 5.1.
 #>
 [CmdletBinding()]
@@ -80,7 +80,7 @@ if ($SoloComprobar) { exit 0 }
 if (-not [Environment]::Is64BitOperatingSystem) { throw 'Hace falta Windows de 64 bits.' }
 $administrador = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $administrador) {
-    Write-Host 'Abre PowerShell como administrador (o usa instalar-requisitos.cmd) y vuelve a ejecutar.' -ForegroundColor Red
+    Write-Host 'Abre PowerShell como administrador (o usa INSTALAR.cmd) y vuelve a ejecutar.' -ForegroundColor Red
     exit 1
 }
 $reiniciar = $false
@@ -149,7 +149,12 @@ if ($pendiente['Tailscale']) {
 
 Write-Host ''
 Write-Host 'Programas listos.' -ForegroundColor Green
-Write-Host '  1. Abre Tailscale, inicia sesión y en la consola web activa «Disable key expiry» para esta PC.'
-Write-Host '  2. Abre inventario-instalador-*.exe (te pedirá la contraseña de root que acabas de elegir).'
-if ($reiniciar) { Write-Host '  Antes, reinicia la PC: Visual C++ o un instalador lo pidió.' -ForegroundColor Yellow }
+if ($reiniciar) {
+    Write-Host 'Windows necesita reiniciarse. Reinicia la PC y vuelve a abrir INSTALAR.cmd: seguirá donde se quedó.' -ForegroundColor Yellow
+    exit 0
+}
+$instalador = @(Get-ChildItem -LiteralPath $Kit -Filter 'inventario-instalador-*.exe' -File)
+if ($instalador.Count -ne 1) { throw "El kit debe tener exactamente un inventario-instalador-*.exe en $Kit." }
+Write-Host 'Ahora se abre el instalador del inventario en otra ventana. Te pedirá la contraseña de root de MySQL.'
+Start-Process -FilePath $instalador[0].FullName -Wait
 exit 0

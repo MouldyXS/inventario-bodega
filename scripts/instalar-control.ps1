@@ -9,7 +9,8 @@
         powershell -ExecutionPolicy Bypass -File C:\inventario\scripts\instalar-control.ps1 -Quitar
 
     El del inicio la deja en los iconos ocultos (la flecha ^ junto al reloj) al entrar a Windows. Se puede ejecutar otra vez sin riesgo.
-    Inventario.exe se compila aquí mismo con el compilador de .NET Framework que trae Windows (no descarga nada).
+    También vale el doble clic en «Crear accesos directos.cmd», en la carpeta principal.
+    Inventario.exe queda en la carpeta principal y se compila aquí mismo con el compilador de .NET Framework que trae Windows (no descarga nada).
     Si no se puede compilar, los accesos directos abren la ventana con PowerShell, como antes.
     Si la ventana está abierta, ciérrala antes con «Salir»: Windows no deja reemplazar un .exe en uso.
     -Quitar borra los dos accesos directos; no apaga ni desinstala nada.
@@ -21,7 +22,8 @@ param([switch]$Quitar)
 
 $ErrorActionPreference = 'Stop'
 $control = Join-Path $PSScriptRoot 'control\control.ps1'
-$exe = Join-Path $PSScriptRoot 'control\Inventario.exe'
+$raiz = Split-Path -Parent $PSScriptRoot
+$exe = Join-Path $raiz 'Inventario.exe'
 $accesos = @(
     @{ Ruta = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Inventario.lnk'; Extra = '' },
     @{ Ruta = Join-Path ([Environment]::GetFolderPath('Startup')) 'Inventario.lnk'; Extra = ' -Minimizado' }
@@ -64,7 +66,7 @@ foreach ($a in $accesos) {
         $acceso.Arguments = '-NoProfile -Sta -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"{1}' -f $control, $a.Extra
         $acceso.WindowStyle = 7   # la consola de PowerShell arranca minimizada para que no parpadee en pantalla
     }
-    $acceso.WorkingDirectory = Split-Path -Parent $control
+    $acceso.WorkingDirectory = $raiz
     $acceso.IconLocation = (Join-Path $PSScriptRoot 'control\inventario.ico') + ',0'
     $acceso.Description = 'Encender y apagar el inventario'
     $acceso.Save()

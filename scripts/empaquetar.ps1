@@ -43,9 +43,12 @@ function Ejecutar([string]$exe, [string[]]$argumentos, [string]$descripcion) {
     if ($LASTEXITCODE -ne 0) { throw "$descripcion falló (código $LASTEXITCODE)." }
 }
 
-foreach ($herramienta in 'git', 'php', 'composer', 'npm', 'tar') {
+foreach ($herramienta in 'git', 'php', 'composer', 'npm') {
     if (-not (Get-Command $herramienta -ErrorAction SilentlyContinue)) { throw "No se encuentra $herramienta en el PATH." }
 }
+
+# El de Windows: con Git en el PATH, «tar» puede ser otro que no entiende C:\ ni crea .zip.
+$tarWindows = Join-Path $env:SystemRoot 'System32\tar.exe'
 
 $pendientes = & git -C $Proyecto status --porcelain
 if ($pendientes -and -not $PermitirCambios) {
@@ -69,7 +72,7 @@ try {
     Write-Host "1/$pasos Exportando el código del commit $commit..." -ForegroundColor Cyan
     $tar = Join-Path $trabajo 'codigo.tar'
     Ejecutar 'git' @('-C', $Proyecto, 'archive', '--format=tar', '-o', $tar, 'HEAD') 'git archive'
-    Ejecutar 'tar' @('-x', '-f', $tar, '-C', $destino) 'Extraer el código'
+    Ejecutar $tarWindows @('-x', '-f', $tar, '-C', $destino) 'Extraer el código'
     Remove-Item -LiteralPath $tar
 
     Write-Host "2/$pasos Dependencias de PHP (sin las de desarrollo)..." -ForegroundColor Cyan
@@ -88,14 +91,14 @@ try {
         "Paquete del inventario",
         "Commit: $commit",
         "Creado: $(Get-Date -Format 'yyyy-MM-dd HH:mm')",
-        "Instalar: docs\INSTALACION.md (en PowerShell como administrador: scripts\instalar.ps1)"
+        "Instalar: doble clic en «Instalar en esta PC.cmd» (detalles en docs\INSTALACION.md)"
     )
     [IO.File]::WriteAllLines((Join-Path $destino 'PAQUETE.txt'), $informacion, (New-Object Text.UTF8Encoding($false)))
 
     Write-Host "4/$pasos Comprimiendo..." -ForegroundColor Cyan
     if (-not (Test-Path -LiteralPath $Salida)) { New-Item -ItemType Directory -Path $Salida -Force | Out-Null }
     # tar de Windows crea un .zip estándar (-a lo elige por la extensión) y conserva archivos como .htaccess.
-    Ejecutar 'tar' @('-a', '-c', '-f', $zip, '-C', $trabajo, 'inventario') 'Comprimir'
+    Ejecutar $tarWindows @('-a', '-c', '-f', $zip, '-C', $trabajo, 'inventario') 'Comprimir'
 
     if (-not $SinExe) {
         Write-Host "5/$pasos Armando el instalador .exe (IExpress)..." -ForegroundColor Cyan

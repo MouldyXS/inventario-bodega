@@ -58,12 +58,18 @@ if ($ClaveMysqlBackup) {
 } else {
     $claveMysql = Leer-Secreto 'Contraseña de la cuenta MySQL inventario_backup'
 }
-$clave1 = Leer-Secreto 'Contraseña de CIFRADO de las copias (guárdala fuera de este PC)'
-$clave2 = Leer-Secreto 'Repite la contraseña de cifrado'
-if ([string]::IsNullOrEmpty($claveMysql) -or [string]::IsNullOrEmpty($clave1)) { Write-Host 'Las contraseñas no pueden estar vacías.' -ForegroundColor Red; exit 1 }
-if ($clave1 -ne $clave2) { Write-Host 'Las contraseñas de cifrado no coinciden.' -ForegroundColor Red; exit 1 }
-if ($clave1.Length -lt 12) { Write-Host 'La contraseña de cifrado debe tener al menos 12 caracteres.' -ForegroundColor Red; exit 1 }
-if ($clave1 -match '["^%!\s]') { Write-Host 'La contraseña de cifrado no puede llevar espacios ni los caracteres " ^ % ! (dan problemas al pasarla a 7-Zip).' -ForegroundColor Red; exit 1 }
+if ([string]::IsNullOrEmpty($claveMysql)) { Write-Host 'La contraseña no puede estar vacía.' -ForegroundColor Red; exit 1 }
+Write-Host 'Elige la contraseña de CIFRADO de las copias: 12 caracteres o más, sin espacios ni " ^ % !'
+Write-Host 'Guárdala fuera de esta PC: sin ella las copias no se pueden abrir.' -ForegroundColor Yellow
+do {
+    $clave1 = Leer-Secreto 'Contraseña de cifrado'
+    $clave2 = Leer-Secreto 'Repítela'
+    # Esos caracteres dan problemas al pasarla a 7-Zip.
+    $problema = if ($clave1.Length -lt 12) { 'Debe tener al menos 12 caracteres.' }
+        elseif ($clave1 -match '["^%!\s]') { 'No puede llevar espacios ni los caracteres " ^ % !' }
+        elseif ($clave1 -cne $clave2) { 'No coinciden.' }
+    if ($problema) { Write-Host "    $problema Escríbela otra vez." -ForegroundColor Yellow }
+} while ($problema)
 
 # Carpeta de secretos: solo SYSTEM y Administradores (por SID, válido en cualquier idioma de Windows).
 if (-not (Test-Path -LiteralPath $Secretos)) { New-Item -ItemType Directory -Path $Secretos | Out-Null }

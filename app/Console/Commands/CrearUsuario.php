@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
  * Crea usuarios desde la consola hasta que exista la pantalla de usuarios
  * (Requerimientos §9.10, Etapa 8). La contraseña se pide sin mostrarla.
  */
-#[Signature('usuarios:crear')]
+#[Signature('usuarios:crear {--admin : Crea un administrador sin preguntar el rol}')]
 #[Description('Crea un usuario administrador o encargado pidiendo sus datos por consola')]
 class CrearUsuario extends Command
 {
@@ -26,7 +26,7 @@ class CrearUsuario extends Command
         $datos = [
             'nombre' => $this->ask('Nombre'),
             'email' => $this->ask('Correo'),
-            'rol' => $this->choice('Rol', [Rol::Admin->value, Rol::Encargado->value], Rol::Encargado->value),
+            'rol' => $this->option('admin') ? Rol::Admin->value : $this->choice('Rol', [Rol::Admin->value, Rol::Encargado->value], Rol::Encargado->value),
             'password' => $this->secret('Contraseña (mínimo 8 caracteres)'),
             'password_confirmation' => $this->secret('Repite la contraseña'),
         ];

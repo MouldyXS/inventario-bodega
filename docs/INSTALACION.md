@@ -2,46 +2,35 @@
 
 Cómo instalar el inventario **nuevo y vacío** en otra PC con Windows 10 u 11 de 64 bits: mismo programa, base de datos vacía, usuarios propios. Para recuperar *este* servidor con sus datos, usa `RESTAURACION.md`.
 
-Hay tres partes:
+## Resumen
 
-1. Armar el paquete en el PC de desarrollo.
-2. Instalar a mano cinco programas en la PC nueva.
-3. Ejecutar el instalador.
+1. **En el PC de desarrollo:** doble clic en `Preparar para otra PC.cmd` (en `C:\inventario`), opción **1**. Crea `kit-inventario-AAAAMMDD-HHMM` en Documentos. Copia la carpeta entera a una memoria USB.
+2. **En la PC nueva:** abre la carpeta del kit, doble clic en `INSTALAR.cmd`, acepta el permiso y responde a las preguntas.
+3. Al terminar queda **Inventario** en el escritorio: sirve para abrirlo, encenderlo y apagarlo.
 
-Calcula una hora.
+Calcula una hora. Si algo se interrumpe, vuelve a abrir `INSTALAR.cmd`: salta lo que ya esté hecho.
 
-## 1. Armar el paquete (en el PC de desarrollo)
+Ten preparado:
 
-En PowerShell, sin necesidad de administrador:
+- La cuenta de Tailscale que usa la tablet, e internet para iniciar sesión.
+- Dónde anotar tres contraseñas que vas a elegir: la de **root de MySQL** (8 o más), la de **tu usuario** del inventario (8 o más) y la de **cifrado de las copias** (12 o más, sin espacios ni `" ^ % !`). La última, guárdala fuera de la PC.
 
-```
-powershell -ExecutionPolicy Bypass -File C:\inventario\scripts\empaquetar.ps1
-```
+## 1. Preparar el kit (en el PC de desarrollo)
 
-El paquete se arma con el último commit, así que primero hay que confirmar los cambios en Git; si no, el script se detiene. Deja en Documentos dos archivos con el mismo contenido:
+Los cambios tienen que estar confirmados en Git; si no, el script se detiene. Los instaladores de los demás programas deben estar en Descargas: si falta alguno, dice cuál y de dónde bajarlo. Equivale a `scripts\preparar-kit.ps1`.
 
-- `inventario-instalador-AAAAMMDD-HHMM.exe`: el instalador, que se abre con doble clic. Es lo normal.
-- `inventario-paquete-AAAAMMDD-HHMM.zip`: el mismo programa para instalar desde PowerShell, de unos 10 MB.
+La opción **2** (`scripts\empaquetar.ps1`) arma solo el inventario, para actualizar una PC que ya lo tiene. Deja en Documentos:
 
-Llevan el programa con sus dependencias y los estilos ya compilados. La PC nueva no necesita Composer, Node ni Git. El .exe se arma con IExpress, que viene con Windows (`-SinExe` arma solo el .zip).
+- `inventario-instalador-AAAAMMDD-HHMM.exe`: se abre con doble clic. Es lo normal.
+- `inventario-paquete-AAAAMMDD-HHMM.zip`: lo mismo, por si el antivirus bloquea el .exe.
 
-El paquete **no** lleva datos ni secretos: ni `.env`, ni base de datos, ni imágenes, ni usuarios. Guarda una copia del .exe o del .zip: la instalación nueva no tiene repositorio de Git, así que sus copias de seguridad no incluyen el código.
+La PC nueva no necesita Composer, Node ni Git. El paquete **no** lleva datos ni secretos: ni `.env`, ni base de datos, ni imágenes, ni usuarios. Guarda una copia del kit: la instalación nueva no tiene repositorio de Git, así que sus copias de seguridad no incluyen el código.
 
-## 2. Antes de empezar (en la PC nueva)
+## 2. Programas que necesita la PC nueva
 
-### Con el kit USB (lo más fácil)
+### Con el kit (lo más fácil)
 
-En el PC de desarrollo, con los instaladores ya en Descargas:
-
-```
-powershell -ExecutionPolicy Bypass -File C:\inventario\scripts\preparar-kit.ps1
-```
-
-Crea `kit-inventario-AAAAMMDD-HHMM` en Documentos con los instaladores, el instalador del programa y sumas de comprobación; si falta un instalador, dice cuál y de dónde bajarlo. Copia la carpeta a una memoria USB. En la PC nueva:
-
-1. Doble clic en `instalar-requisitos.cmd` y acepta el permiso de administrador. Instala Visual C++, PHP, Apache, MySQL, 7-Zip y Tailscale, sin usar internet, y salta lo que ya esté. Te pide elegir la contraseña de root de MySQL: anótala. Si no puede configurar MySQL solo, abre MySQL Configurator (puerto 3306, servicio `MySQL84`, arranque automático).
-2. Abre Tailscale, inicia sesión y en la consola web activa *Disable key expiry*.
-3. Sigue con la sección 3, usando el `.exe` del kit.
+`INSTALAR.cmd` instala Visual C++, PHP, Apache, MySQL, 7-Zip y Tailscale sin internet, salta lo que ya esté y abre después el instalador del inventario (sección 3). Si pide reiniciar, reinicia y vuelve a abrirlo. Si no puede configurar MySQL solo, abre MySQL Configurator: puerto 3306, servicio `MySQL84`, arranque automático.
 
 El kit fija las versiones probadas; los parches de seguridad de PHP, Apache o MySQL se aplican descargando el instalador nuevo y armando otro kit.
 
@@ -62,31 +51,21 @@ Si el PC tiene un segundo disco (D:), las copias irán allí. Si no lo tiene, ir
 
 ## 3. Instalar
 
-### Con el .exe (lo normal)
+- **Con el kit:** se abre solo al terminar los programas.
+- **Con el .exe suelto:** doble clic. Si Windows muestra «Windows protegió su PC» (no tiene firma digital), pulsa **Más información** > **Ejecutar de todas formas**.
+- **Con el .zip:** clic derecho > **Extraer todo**, en cualquier carpeta, y doble clic en `Instalar en esta PC.cmd`.
 
-1. Copia el .exe a la PC nueva (memoria USB, por ejemplo) y ábrelo con doble clic.
-2. Windows puede mostrar «Windows protegió su PC», porque el .exe no tiene firma digital. Pulsa **Más información** > **Ejecutar de todas formas**. Si el antivirus lo bloquea, permite el archivo o usa el .zip.
-3. Acepta el permiso de administrador. Se abre una ventana negra que descomprime el programa y comprueba los requisitos. Si falta algo, lo lista y se detiene: vuelve a la sección 2 y ábrelo de nuevo.
-4. Responde a las preguntas (ver la lista de abajo). Al final pulsa una tecla para cerrar la ventana.
-
-### Con el .zip, desde PowerShell
-
-1. Copia el .zip a la PC nueva, con clic derecho > **Extraer todo**, en cualquier carpeta (por ejemplo `Descargas`). No hace falta que esté en `C:\inventario`: el instalador lo copia allí.
-2. Abre **PowerShell como administrador** (clic derecho en Inicio > *Windows PowerShell (administrador)*).
-3. Comprueba que no falte nada. Cambia la ruta por la de tu carpeta:
-   ```
-   powershell -ExecutionPolicy Bypass -File "C:\Users\TU_USUARIO\Downloads\inventario-paquete-AAAAMMDD-HHMM\inventario\scripts\instalar.ps1" -SoloComprobar
-   ```
-   Si lista algo que falta, vuelve a la sección 2.
-4. Instala con el mismo comando, sin `-SoloComprobar`.
+Acepta el permiso de administrador. Primero comprueba que estén los programas; si falta algo, lo lista y se detiene. Al final pulsa una tecla para cerrar la ventana.
 
 ### Qué te preguntará
 
-Con el .exe o con el .zip, te preguntará:
    - el **nombre** que mostrará la aplicación (por ejemplo, el de la bodega);
    - la **contraseña de root** de MySQL (no se guarda);
-   - los datos del primer **administrador**: nombre, correo, rol (`admin`) y contraseña;
+   - si Tailscale no tiene la sesión iniciada, lo abre y espera a que la inicies; con **S** sigue sin la tablet. Si muestra una dirección para activar «Serve», ábrela y acepta;
+   - tu usuario de **administrador**: nombre, correo y contraseña;
    - la **contraseña de cifrado** de las copias, dos veces. **Guárdala fuera de la PC** (gestor de contraseñas o impresa): sin ella las copias no se pueden abrir.
+
+   Si te equivocas en una contraseña, la vuelve a pedir.
 
    Las contraseñas de las cuentas internas de MySQL se generan solas y se guardan en `.env` y en la carpeta protegida de las copias. No hace falta anotarlas.
 
@@ -102,24 +81,25 @@ Qué hace, en orden, por si algo falla a mitad:
 | 6. Base de datos | Crea la base `inventario` y las cuentas `inventario_app`, `inventario_migra` e `inventario_backup`. Crea las tablas y aplica los permisos de `database/sql/02_permisos_app.sql`, y luego los comprueba. |
 | 7. Tailscale | Publica el programa con `tailscale serve` y pone su dirección `https://…ts.net` en `APP_URL`. |
 | 8. Arranque | Arranca Apache y comprueba que responde. |
-| 9. Usuarios | Si no hay ninguno, crea el administrador. |
-| 10. Copias | Instala la tarea `InventarioRespaldo` (13:00 y 23:30) y hace la primera copia. |
+| 9. Usuarios | Si no hay ningún administrador, lo crea. |
+| 10. Inventario.exe | Crea `C:\inventario\Inventario.exe` y sus accesos directos: escritorio e inicio de Windows. |
+| 11. Copias | Instala la tarea `InventarioRespaldo` (13:00 y 23:30) y hace la primera copia. |
 
-Se puede volver a ejecutar sin riesgo: lo que ya está hecho se salta y los datos no se tocan. Si Tailscale no tenía la sesión iniciada, inicia sesión y ejecútalo de nuevo para publicar el programa.
+Se puede volver a ejecutar sin riesgo: lo que ya está hecho se salta y los datos no se tocan. Si seguiste sin la tablet, inicia sesión en Tailscale y ábrelo de nuevo.
 
 ## 4. Después de instalar
 
 1. **Reinicio de prueba.** Reinicia la PC y, sin iniciar sesión en Windows, entra desde la tablet: Apache, MySQL y Tailscale deben arrancar solos.
-2. **Tablet.** Instala Tailscale en la tablet con la misma cuenta y abre la dirección que mostró el instalador (`https://…ts.net`). Entra siempre por esa dirección, también desde la propia PC.
+2. **Tablet.** En la consola web de Tailscale (*Machines* > esta PC > *...*) activa **Disable key expiry**. Instala Tailscale en la tablet con la misma cuenta y abre la dirección que mostró el instalador (`https://…ts.net`). Entra siempre por esa dirección, también desde la propia PC.
 3. **Probar una copia.** Una copia que no se ha probado no cuenta: sigue «Probar una copia» en `RESTAURACION.md`.
 4. **Catálogo y existencias.** Desde la aplicación, como administrador: usuarios, categorías y productos, y después el inventario inicial (`OPERACION.md`, «Conteo de la bodega desde la tablet» o «Carga inicial de existencias con un archivo»). El uso diario está en `GUIA_DE_USO.md`.
-5. **Opcional.** Para pausar Windows Update: `scripts\pausar-windows-update.ps1` (`OPERACION.md`). Para encender y apagar el programa desde un icono junto al reloj: `scripts\instalar-control.ps1`, sin administrador (`OPERACION.md`, «Mantenimiento»).
+5. **Opcional.** Para pausar Windows Update: `scripts\pausar-windows-update.ps1` (`OPERACION.md`). Si la bodega usa otra cuenta de Windows, abre en ella `C:\inventario\Crear accesos directos.cmd`.
 
 ## Actualizar una instalación hecha así
 
 1. En la PC instalada, haz una copia: `Start-ScheduledTask -TaskName InventarioRespaldo` (administrador).
-2. En el PC de desarrollo, arma un paquete nuevo (sección 1).
-3. En la PC instalada, abre el .exe nuevo, o descomprime el .zip y ejecuta su `instalar.ps1` como en la sección 3.
+2. En el PC de desarrollo, arma un paquete nuevo (sección 1, opción 2).
+3. En la PC instalada, abre el .exe nuevo, o descomprime el .zip y abre su `Instalar en esta PC.cmd`.
 
 El instalador copia los archivos nuevos, borra los que ya no existen y aplica las migraciones y los permisos. No toca `.env`, la base de datos, las imágenes, los usuarios ni las copias. Mientras copia, el programa se detiene unos segundos. Pedirá otra vez la contraseña de root.
 

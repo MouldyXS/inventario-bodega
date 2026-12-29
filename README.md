@@ -49,7 +49,7 @@ Laravel 13 y PHP 8.5, MySQL 8.4, plantillas Blade con Bootstrap, Apache 2.4, Tai
 - [`docs/GUIA_DE_USO.md`](docs/GUIA_DE_USO.md): guía para el encargado y el administrador, paso a paso.
 - [`docs/OPERACION.md`](docs/OPERACION.md): operación diaria y procedimientos.
 - [`docs/RESTAURACION.md`](docs/RESTAURACION.md): copias de seguridad y restauración.
-- [`docs/INSTALACION.md`](docs/INSTALACION.md): instalación nueva y vacía en otra computadora (`scripts/empaquetar.ps1` y `scripts/instalar.ps1`).
+- [`docs/INSTALACION.md`](docs/INSTALACION.md): instalación nueva y vacía en otra computadora (`Preparar para otra PC.cmd`).
 - [`CLAUDE.md`](CLAUDE.md): guía del proyecto para trabajar con asistentes de código.
 
 ## Para desarrollarlo

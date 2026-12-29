@@ -21,8 +21,9 @@
       6. Base de datos: cuentas (con la contraseña de root, que se pide y no se guarda), tablas y permisos.
       7. Tailscale: publica el programa en la red privada y ajusta la dirección (APP_URL).
       8. Arranca Apache y comprueba que responde.
-      9. Primer administrador, si todavía no hay usuarios.
-     10. Copias de seguridad programadas (scripts\instalar-respaldo.ps1), si aún no están instaladas.
+      9. Primer administrador, si todavía no hay ninguno.
+     10. Inventario.exe y sus accesos directos (scripts\instalar-control.ps1).
+     11. Copias de seguridad programadas (scripts\instalar-respaldo.ps1), si aún no están instaladas.
 
     Para ACTUALIZAR una instalación: arma un paquete nuevo, descomprímelo y ejecuta su instalar.ps1. Se
     copian los archivos nuevos, se aplican las migraciones y los permisos; los datos no se tocan.
@@ -150,6 +151,23 @@ function Mysql-Root([string]$sql, [string]$claveRoot, [string]$descripcion) {
     } finally { Remove-Item -LiteralPath $cnf -Force -ErrorAction SilentlyContinue }
 }
 
+function Pedir-ClaveRoot {
+    while ($true) {
+        $clave = Leer-Secreto 'Contraseña de root de MySQL (la elegiste al instalar MySQL; no se guarda)'
+        try { Mysql-Root 'SELECT 1;' $clave 'Entrar en MySQL'; return $clave }
+        catch {
+            # 1045: contraseña equivocada. Cualquier otro fallo no se arregla volviendo a escribirla.
+            if ($_.Exception.Message -notmatch '1045') { throw }
+            Write-Host '    Esa contraseña no es correcta. Escríbela otra vez.' -ForegroundColor Yellow
+        }
+    }
+}
+
+function Estado-Tailscale {
+    try { $estado = (& $tailscale status --json 2>$null | Out-String) | ConvertFrom-Json } catch { return $null }
+    if ($estado -and $estado.BackendState -eq 'Running' -and $estado.Self.DNSName) { return $estado }
+}
+
 function Sql-Cuentas([string]$plantilla, [string]$claveApp, [string]$claveMigra, [string]$claveBackup, [bool]$fijarBackup) {
     # 01_cuentas.sql sin comentarios (llevan «;») ni lo de las pruebas automatizadas (inventario_test).
     $sinComentarios = ($plantilla -split "`n" | Where-Object { $_.Trim() -notmatch '^--' }) -join "`n"
@@ -214,8 +232,9 @@ if ($apacheExiste -and (Get-Service $ServicioApache).Status -eq 'Running') {
 if ((Resolve-Path -LiteralPath $origen).Path.TrimEnd('\') -ieq $Proyecto.TrimEnd('\')) {
     Write-Host "    El paquete ya está en $Proyecto."
 } else {
-    # Espejo del paquete, salvo .env y storage (datos, imágenes, sesiones y registros de esta instalación).
-    & robocopy $origen $Proyecto /MIR /XD (Join-Path $Proyecto 'storage') (Join-Path $origen 'storage') /XF '.env' /NFL /NDL /NJH /NJS /NP | Out-Null
+    # Espejo del paquete, salvo .env, storage (datos, imágenes, sesiones y registros de esta instalación) e
+    # Inventario.exe, que se compila en cada PC y puede estar abierto.
+    & robocopy $origen $Proyecto /MIR /XD (Join-Path $Proyecto 'storage') (Join-Path $origen 'storage') /XF '.env' 'Inventario.exe' /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "No se pudo copiar el programa a $Proyecto (robocopy $LASTEXITCODE)." }
     # storage: solo se añade lo que falte (carpetas vacías del paquete); nunca se borra nada.
     & robocopy (Join-Path $origen 'storage') (Join-Path $Proyecto 'storage') /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP | Out-Null
@@ -322,7 +341,7 @@ Paso '6. Base de datos'
 $tareaCopias = Get-ScheduledTask -TaskName 'InventarioRespaldo' -ErrorAction SilentlyContinue
 $instalarCopias = (-not $SinCopias) -and -not ($tareaCopias -and (Test-Path -LiteralPath 'C:\ProgramData\InventarioRespaldo\mysql-backup.cnf'))
 $claveBackup = Clave-Aleatoria
-$claveRoot = Leer-Secreto 'Contraseña de root de MySQL (la elegiste al instalar MySQL; no se guarda)'
+$claveRoot = Pedir-ClaveRoot
 Mysql-Root (Sql-Cuentas ([IO.File]::ReadAllText((Join-Path $Proyecto 'database\sql\01_cuentas.sql'), $utf8SinBom)) $claveApp $claveMigra $claveBackup $instalarCopias) $claveRoot 'Crear la base y las cuentas'
 Write-Host '    Base inventario y cuentas listas.'
 Artisan @('migrate', '--database=migraciones', '--force') 'Las migraciones'
@@ -337,9 +356,19 @@ $contenidoEnv = [IO.File]::ReadAllText($archivoEnv, $utf8SinBom)
 if ($SinTailscale) {
     Write-Host '    Omitido (-SinTailscale).'
 } else {
-    $estado = $null
-    try { $estado = (& $tailscale status --json 2>$null | Out-String) | ConvertFrom-Json } catch { }
-    if ($estado -and $estado.BackendState -eq 'Running' -and $estado.Self.DNSName) {
+    $estado = Estado-Tailscale
+    if (-not $estado) {
+        Write-Host '    Falta iniciar sesión en Tailscale. Se abre ahora: búscalo junto al reloj, pulsa «Log in» y usa la cuenta de la tablet.' -ForegroundColor Yellow
+        # Con explorer.exe se abre con los permisos normales del usuario, no como administrador.
+        Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"{0}"' -f (Join-Path (Split-Path -Parent $tailscale) 'tailscale-ipn.exe'))
+        while (-not $estado) {
+            if ((Read-Host '    Cuando ya tengas la sesión iniciada pulsa Enter (o escribe S para seguir sin la tablet)').Trim() -ieq 's') { break }
+            $estado = Estado-Tailscale
+            if (-not $estado) { Write-Host '    Tailscale todavía no está conectado.' -ForegroundColor Yellow }
+        }
+    }
+    if ($estado) {
+        Write-Host '    Si aparece una dirección para activar «Serve», ábrela en el navegador y acepta; la instalación sigue sola.'
         $url = 'https://' + $estado.Self.DNSName.TrimEnd('.')
         Ejecutar $tailscale @('serve', '--bg', 'http://127.0.0.1:8080') 'tailscale serve'
         $contenidoEnv = Fijar-Env $contenidoEnv 'APP_URL' $url
@@ -347,7 +376,7 @@ if ($SinTailscale) {
         [IO.File]::WriteAllText($archivoEnv, $contenidoEnv, $utf8SinBom)
         Write-Host "    Publicado en $url (solo dentro de tu red Tailscale)."
     } else {
-        Write-Host '    Tailscale no tiene la sesión iniciada. Ábrelo, inicia sesión y vuelve a ejecutar este script para publicar el programa.' -ForegroundColor Yellow
+        Write-Host '    La tablet queda sin acceso. Para dárselo, inicia sesión en Tailscale y vuelve a abrir este instalador.' -ForegroundColor Yellow
     }
 }
 
@@ -363,28 +392,42 @@ Write-Host '    El programa responde.'
 # --- 9. Primer administrador ------------------------------------------------------------------------------
 Paso '9. Usuarios'
 Push-Location $Proyecto
-try { $usuarios = (& $php artisan tinker --execute 'echo \App\Models\User::count();' 2>$null | Select-Object -Last 1) } finally { Pop-Location }
-if ("$usuarios".Trim() -eq '0') {
-    Write-Host '    No hay usuarios. Crea el ADMINISTRADOR (en «Rol» elige admin):'
-    Push-Location $Proyecto
-    try { & $php artisan usuarios:crear } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { Write-Host "    No se creó. Repite con: cd $Proyecto; php artisan usuarios:crear" -ForegroundColor Yellow }
+try { $administradores = (& $php artisan tinker --execute "echo \App\Models\User::where('rol', 'admin')->count();" 2>$null | Select-Object -Last 1) } finally { Pop-Location }
+if ("$administradores".Trim() -eq '0') {
+    Write-Host '    Crea tu usuario de ADMINISTRADOR. Con este correo y esta contraseña entrarás en el programa.'
+    while ($true) {
+        Push-Location $Proyecto
+        try { & $php artisan usuarios:crear --admin } finally { Pop-Location }
+        if ($LASTEXITCODE -eq 0) { break }
+        if ((Read-Host '    No se creó. Pulsa Enter para intentarlo otra vez (o escribe S para dejarlo para después)').Trim() -ieq 's') {
+            Write-Host '    Sin administrador no se puede entrar: vuelve a abrir este instalador para crearlo.' -ForegroundColor Yellow
+            break
+        }
+    }
 } else {
-    Write-Host "    Ya hay $("$usuarios".Trim()) usuario(s)."
+    Write-Host "    Ya hay $("$administradores".Trim()) administrador(es)."
 }
 
-# --- 10. Copias de seguridad ------------------------------------------------------------------------------
-Paso '10. Copias de seguridad'
+# --- 10. Ventana para encender y apagar -------------------------------------------------------------------
+Paso '10. Inventario.exe'
+# En otro proceso: no es imprescindible y un fallo aquí no debe dar por mala la instalación.
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Proyecto 'scripts\instalar-control.ps1') | ForEach-Object { "    $_" } | Write-Host
+if ($LASTEXITCODE -ne 0) { Write-Host "    No se creó. Después abre «Crear accesos directos.cmd» en $Proyecto." -ForegroundColor Yellow }
+Write-Host "    Si usas otra cuenta de Windows, abre en ella «Crear accesos directos.cmd», en $Proyecto."
+
+# --- 11. Copias de seguridad ------------------------------------------------------------------------------
+Paso '11. Copias de seguridad'
 if ($SinCopias) {
     Write-Host '    Omitidas (-SinCopias). Instálalas después ejecutando de nuevo este script sin -SinCopias.' -ForegroundColor Yellow
 } elseif (-not $instalarCopias) {
     Write-Host '    Ya estaban instaladas (tarea InventarioRespaldo).'
 } else {
     if (-not $DestinoCopias) {
-        if (Test-Path -LiteralPath 'D:\') { $DestinoCopias = 'D:\Respaldos\Inventario' }
+        # Solo un disco interno (tipo 3): D: puede ser la memoria USB del kit o un lector de discos.
+        if (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='D:' AND DriveType=3") { $DestinoCopias = 'D:\Respaldos\Inventario' }
         else {
             $DestinoCopias = 'C:\Respaldos\Inventario'
-            Write-Host '    Aviso: no hay disco D:. Las copias irán a C:, el mismo disco del sistema: no protegen ante un fallo del disco.' -ForegroundColor Yellow
+            Write-Host '    Aviso: no hay un segundo disco interno (D:). Las copias irán a C:, el mismo disco del sistema: no protegen ante un fallo del disco.' -ForegroundColor Yellow
         }
     }
     $segura = ConvertTo-SecureString $claveBackup -AsPlainText -Force
@@ -396,5 +439,9 @@ if ($SinCopias) {
 Write-Host ''
 $contenidoEnv = [IO.File]::ReadAllText($archivoEnv, $utf8SinBom)
 Write-Host "Instalación terminada. Entra en $(Leer-Env $contenidoEnv 'APP_URL')" -ForegroundColor Green
-Write-Host 'Siguientes pasos en docs\INSTALACION.md: reinicio de prueba, tablet y prueba de una copia.'
+Write-Host 'Para abrirlo: doble clic en «Inventario», en el escritorio, y pulsa «Abrir el inventario».'
+Write-Host "Antes de usarlo en serio (se explica en $Proyecto\docs\INSTALACION.md, sección 4):"
+Write-Host '  - Reinicia la PC y comprueba que el inventario vuelve solo.'
+Write-Host '  - Instala Tailscale en la tablet con la misma cuenta, y activa «Disable key expiry» para esta PC en su web.'
+Write-Host '  - Guarda la contraseña de cifrado de las copias fuera de esta PC.'
 exit 0

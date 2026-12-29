@@ -27,6 +27,18 @@ class CrearUsuarioTest extends TestCase
         $this->assertTrue(Hash::check('secreto123', $usuario->password));
     }
 
+    public function test_la_opcion_admin_no_pregunta_el_rol(): void
+    {
+        $this->artisan('usuarios:crear --admin')
+            ->expectsQuestion('Nombre', 'Administradora')
+            ->expectsQuestion('Correo', 'admin@example.com')
+            ->expectsQuestion('Contraseña (mínimo 8 caracteres)', 'secreto123')
+            ->expectsQuestion('Repite la contraseña', 'secreto123')
+            ->assertSuccessful();
+
+        $this->assertSame(Rol::Admin, User::where('email', 'admin@example.com')->sole()->rol);
+    }
+
     public function test_crea_un_encargado_con_los_permisos_elegidos(): void
     {
         $this->artisan('usuarios:crear')

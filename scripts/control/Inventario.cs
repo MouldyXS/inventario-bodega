@@ -1,5 +1,5 @@
 ﻿// Inventario.exe: abre la ventana «Inventario» (control.ps1) en un proceso propio, sin consola de PowerShell.
-// Lo compila scripts\instalar-control.ps1 con el csc.exe de .NET Framework (C# 5). El .exe no se guarda en Git.
+// Queda en la carpeta principal. Lo compila scripts\instalar-control.ps1 con el csc.exe de .NET Framework (C# 5). El .exe no se guarda en Git.
 using System;
 using System.IO;
 using System.Management.Automation;
@@ -21,8 +21,11 @@ static class Programa
         try
         {
             // El guion se lee del disco: una actualización del programa no obliga a volver a compilar.
-            string guion = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.ps1");
-            if (!File.Exists(guion)) throw new FileNotFoundException("No se encuentra " + guion + ". Inventario.exe debe quedarse en su carpeta; usa el acceso directo.");
+            // Si copiaron el .exe a otro sitio (el escritorio, por ejemplo), se usa la instalación de siempre.
+            const string relativa = @"scripts\control\control.ps1";
+            string guion = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, relativa);
+            if (!File.Exists(guion)) guion = Path.Combine(@"C:\inventario", relativa);
+            if (!File.Exists(guion)) throw new FileNotFoundException("El inventario no está instalado en esta PC (no existe " + guion + "). Instálalo primero: este archivo solo lo enciende y lo apaga.");
 
             InitialSessionState estado = InitialSessionState.CreateDefault();
             estado.ExecutionPolicy = Microsoft.PowerShell.ExecutionPolicy.Bypass;   // solo para este proceso

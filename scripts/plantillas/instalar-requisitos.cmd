@@ -1,5 +1,5 @@
 @echo off
-rem Doble clic: pide permisos de administrador y ejecuta instalar-requisitos.ps1 (lo copia al kit preparar-kit.ps1).
+rem Doble clic: pide permisos de administrador y ejecuta instalar-requisitos.ps1 (preparar-kit.ps1 lo copia al kit como INSTALAR.cmd).
 setlocal
 set "LANZADOR=%~f0"
 net session >nul 2>&1
